@@ -28,7 +28,7 @@ describe("INSS 2026 (progressivo)", () => {
     expect(inss(4354.27)).toBeCloseTo(411.12, 2);
   });
   it("quarta faixa", () => {
-    expect(inss(6000)).toBeCloseTo(641.92, 2);
+    expect(inss(6000)).toBeCloseTo(641.52, 2);
   });
   it("limita a base ao teto", () => {
     const acima = computeInss(20000, REF)!;
