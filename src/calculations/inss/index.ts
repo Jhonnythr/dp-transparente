@@ -1,17 +1,174 @@
-import { notImplemented, type Calculator, type CalculationResult } from "../types";
+import { clampCents, fromCents, multiplyCents, sumCents, toCents } from "@/lib/money";
+
+import { findRule, todayISO } from "../rules";
+import type { LegalRule } from "../rules";
+import type {
+  AppliedRuleReference,
+  CalculationResult,
+  CalculationStep,
+  Calculator,
+} from "../types";
+import { formatCurrency, formatPercent } from "@/lib/format";
 
 export interface InssInput {
-  /** Base de cálculo do INSS. */
+  /** Base de cálculo do INSS (soma das rubricas com incidência). */
   base: number;
+  referenceDate?: string;
 }
 
-/**
- * INSS — estrutura apenas. A tabela progressiva vigente será registrada em
- * src/calculations/rules e consumida aqui em uma etapa posterior.
- */
+export interface InssBracketDetail {
+  label: string;
+  from: number;
+  upTo: number | null;
+  rate: number;
+  /** Parcela da base tributada nesta faixa. */
+  portion: number;
+  amount: number;
+  used: boolean;
+}
+
+export interface InssComputation {
+  rule: LegalRule;
+  /** Base informada, antes do teto. */
+  incidence: number;
+  /** Base efetivamente utilizada (limitada ao teto). */
+  base: number;
+  ceiling: number;
+  cappedByCeiling: boolean;
+  brackets: InssBracketDetail[];
+  total: number;
+  effectiveRate: number;
+}
+
+export function ruleReference(rule: LegalRule): AppliedRuleReference {
+  return {
+    ruleId: rule.id,
+    name: rule.name,
+    effectiveFrom: rule.effectiveFrom,
+    effectiveTo: rule.effectiveTo,
+    ...(rule.source ? { source: rule.source } : {}),
+  };
+}
+
+/** Cálculo progressivo do INSS do empregado, faixa por faixa. */
+export function computeInss(
+  incidence: number,
+  referenceDate: string = todayISO(),
+): InssComputation | null {
+  const rule = findRule("inss", referenceDate);
+  if (!rule?.brackets?.length) return null;
+
+  const ceilingCents = toCents(rule.limits?.["teto"] ?? Number.POSITIVE_INFINITY);
+  const incidenceCents = Math.max(0, toCents(incidence));
+  const baseCents = Math.min(incidenceCents, ceilingCents);
+
+  const brackets: InssBracketDetail[] = [];
+  let previousCents = 0;
+
+  for (const bracket of rule.brackets) {
+    const ceiling = bracket.upTo === null ? ceilingCents : toCents(bracket.upTo);
+    const portionCents = clampCents(baseCents - previousCents, 0, ceiling - previousCents);
+    const amountCents = multiplyCents(portionCents, bracket.rate);
+
+    brackets.push({
+      label: bracket.label ?? `Até ${formatCurrency(fromCents(ceiling))}`,
+      from: fromCents(previousCents),
+      upTo: bracket.upTo,
+      rate: bracket.rate,
+      portion: fromCents(portionCents),
+      amount: fromCents(amountCents),
+      used: portionCents > 0,
+    });
+
+    previousCents = ceiling;
+  }
+
+  const totalCents = sumCents(brackets.map((bracket) => toCents(bracket.amount)));
+
+  return {
+    rule,
+    incidence: fromCents(incidenceCents),
+    base: fromCents(baseCents),
+    ceiling: fromCents(ceilingCents),
+    cappedByCeiling: incidenceCents > ceilingCents,
+    brackets,
+    total: fromCents(totalCents),
+    effectiveRate: baseCents > 0 ? totalCents / baseCents : 0,
+  };
+}
+
+/** Passos da memória de cálculo do INSS. */
+export function inssSteps(computation: InssComputation): CalculationStep[] {
+  const steps: CalculationStep[] = [
+    {
+      label: "Base de contribuição do INSS",
+      value: computation.base,
+      ...(computation.cappedByCeiling
+        ? {
+            expression: `${formatCurrency(computation.incidence)} limitado ao teto`,
+            note: `A remuneração ultrapassou o teto previdenciário de ${formatCurrency(
+              computation.ceiling,
+            )}; a base foi limitada ao teto.`,
+          }
+        : {}),
+    },
+  ];
+
+  steps.push({
+    label: "Cálculo progressivo por faixa",
+    children: computation.brackets.map((bracket) => ({
+      label: bracket.label,
+      expression: bracket.used
+        ? `${formatCurrency(bracket.portion)} × ${formatPercent(bracket.rate, 1)}`
+        : "faixa não utilizada",
+      ...(bracket.used ? { value: bracket.amount } : {}),
+      note: `Faixa de ${formatCurrency(bracket.from)} até ${
+        bracket.upTo === null ? formatCurrency(computation.ceiling) : formatCurrency(bracket.upTo)
+      }`,
+    })),
+  });
+
+  steps.push({
+    label: "INSS total",
+    expression: computation.brackets
+      .filter((bracket) => bracket.used)
+      .map((bracket) => formatCurrency(bracket.amount))
+      .join(" + "),
+    value: computation.total,
+    note: `Alíquota efetiva de ${formatPercent(computation.effectiveRate)}.`,
+  });
+
+  return steps;
+}
+
 export const inssCalculator: Calculator<InssInput> = {
   id: "inss",
   name: "INSS",
-  status: "in-development",
-  calculate: (): CalculationResult => notImplemented(),
+  status: "available",
+  calculate: (input, referenceDate): CalculationResult => {
+    const computation = computeInss(input.base, input.referenceDate ?? referenceDate);
+    if (!computation) {
+      return {
+        ok: false,
+        reason: "missing-rule",
+        message: "Não há tabela de INSS registrada para a competência informada.",
+      };
+    }
+
+    return {
+      ok: true,
+      values: [
+        { key: "base", label: "Base de INSS", value: computation.base },
+        {
+          key: "inss",
+          label: "INSS do empregado",
+          value: computation.total,
+          sign: "negative",
+          emphasis: true,
+        },
+      ],
+      steps: inssSteps(computation),
+      appliedRules: [ruleReference(computation.rule)],
+    };
+  },
 };
