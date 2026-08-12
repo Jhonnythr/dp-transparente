@@ -16,12 +16,14 @@ export function CalculatorLayout({
   form,
   result,
   aside,
+  memory,
   pendingDetail,
 }: {
   calculator: CalculatorMeta;
   form?: ReactNode;
   result?: ReactNode;
   aside?: ReactNode;
+  memory?: ReactNode;
   pendingDetail?: string;
 }) {
   return (
@@ -46,7 +48,7 @@ export function CalculatorLayout({
 
         <section aria-label="Resultado" className="space-y-6">
           {result ?? <PendingCalculation detail={pendingDetail} />}
-          <CalculationMemory />
+          {memory ?? <CalculationMemory />}
         </section>
       </div>
     </>

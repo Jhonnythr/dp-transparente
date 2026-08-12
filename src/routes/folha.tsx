@@ -310,7 +310,7 @@ function PayrollPage() {
             <ResultCard
               title="Resumo da folha"
               values={result.values}
-              footnote={result.warnings?.join(" ")}
+              {...(result.warnings?.length ? { footnote: result.warnings.join(" ") } : {})}
             />
           </>
         ) : (
