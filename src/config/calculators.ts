@@ -21,7 +21,7 @@ export const calculators: CalculatorMeta[] = [
     description: "Calcule salário bruto, descontos e salário líquido.",
     path: "/folha",
     category: "Folha",
-    status: "in-development",
+    status: "available",
   },
   {
     id: "liquido-para-bruto",
