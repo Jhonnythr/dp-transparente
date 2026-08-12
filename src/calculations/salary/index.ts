@@ -1,12 +1,35 @@
+import { fromCents, sumCents, toCents } from "@/lib/money";
+
+import { computeFgts, fgtsSteps } from "../fgts";
+import { computeInss, inssSteps, ruleReference } from "../inss";
+import { computeIrrf, irrfMethodLabel, irrfSteps } from "../irrf";
+import { todayISO } from "../rules";
 import { notImplemented, type Calculator, type CalculationResult } from "../types";
 
-/** Entrada da folha de pagamento (salário bruto -> líquido). */
+/** Rubrica de provento configurável pelo usuário. */
+export interface EarningItem {
+  id: string;
+  description: string;
+  amount: number;
+  inss: boolean;
+  irrf: boolean;
+  fgts: boolean;
+}
+
+/** Desconto configurável pelo usuário. */
+export interface DiscountItem {
+  id: string;
+  description: string;
+  amount: number;
+  /** Dedutível da base de cálculo do IRRF. */
+  irrfDeductible: boolean;
+}
+
 export interface PayrollInput {
-  grossSalary: number;
+  baseSalary: number;
   dependents: number;
-  otherEarnings: number;
-  otherDeductions: number;
-  transportVoucherDiscount: boolean;
+  earnings: EarningItem[];
+  discounts: DiscountItem[];
   referenceDate?: string;
 }
 
@@ -17,15 +40,175 @@ export interface NetToGrossInput {
   referenceDate?: string;
 }
 
-/** Folha de pagamento — estrutura apenas. */
+export const BASE_SALARY_EARNING_ID = "salario-base";
+
+/** Monta a lista completa de rubricas: salário base + rubricas adicionais. */
+export function allEarnings(input: PayrollInput): EarningItem[] {
+  return [
+    {
+      id: BASE_SALARY_EARNING_ID,
+      description: "Salário base",
+      amount: input.baseSalary,
+      inss: true,
+      irrf: true,
+      fgts: true,
+    },
+    ...input.earnings,
+  ];
+}
+
 export const payrollCalculator: Calculator<PayrollInput> = {
   id: "folha",
   name: "Folha de pagamento",
-  status: "in-development",
-  calculate: (): CalculationResult => notImplemented(),
+  status: "available",
+  calculate: (input, referenceDate): CalculationResult => {
+    const reference = input.referenceDate ?? referenceDate ?? todayISO();
+    const earnings = allEarnings(input).filter((item) => toCents(item.amount) > 0);
+    const discounts = input.discounts.filter((item) => toCents(item.amount) > 0);
+
+    if (toCents(input.baseSalary) <= 0) {
+      return {
+        ok: false,
+        reason: "invalid-input",
+        message: "Informe o salário base para calcular a folha.",
+        fieldErrors: { baseSalary: "Obrigatório e maior que zero." },
+      };
+    }
+
+    const grossCents = sumCents(earnings.map((item) => toCents(item.amount)));
+    const inssBaseCents = sumCents(
+      earnings.filter((item) => item.inss).map((item) => toCents(item.amount)),
+    );
+    const irrfEarningsCents = sumCents(
+      earnings.filter((item) => item.irrf).map((item) => toCents(item.amount)),
+    );
+    const fgtsBaseCents = sumCents(
+      earnings.filter((item) => item.fgts).map((item) => toCents(item.amount)),
+    );
+    const otherDiscountsCents = sumCents(discounts.map((item) => toCents(item.amount)));
+    const irrfDeductibleCents = sumCents(
+      discounts.filter((item) => item.irrfDeductible).map((item) => toCents(item.amount)),
+    );
+
+    const inss = computeInss(fromCents(inssBaseCents), reference);
+    const fgts = computeFgts(fromCents(fgtsBaseCents), reference);
+    if (!inss || !fgts) {
+      return {
+        ok: false,
+        reason: "missing-rule",
+        message: "Não há tabelas legais registradas para a competência informada.",
+      };
+    }
+
+    const irrf = computeIrrf(
+      {
+        taxableEarnings: fromCents(irrfEarningsCents),
+        inss: inss.total,
+        dependents: input.dependents,
+        otherLegalDeductions: fromCents(irrfDeductibleCents),
+      },
+      reference,
+    );
+    if (!irrf) {
+      return {
+        ok: false,
+        reason: "missing-rule",
+        message: "Não há tabela de IRRF registrada para a competência informada.",
+      };
+    }
+
+    const totalDiscountsCents = toCents(inss.total) + toCents(irrf.tax) + otherDiscountsCents;
+    const netCents = grossCents - totalDiscountsCents;
+
+    return {
+      ok: true,
+      values: [
+        { key: "gross", label: "Total de proventos", value: fromCents(grossCents), sign: "positive" },
+        { key: "inss-base", label: "Base de INSS", value: inss.base },
+        { key: "inss", label: "INSS do empregado", value: inss.total, sign: "negative" },
+        { key: "irrf-base", label: "Base de IRRF", value: irrf.base },
+        { key: "irrf", label: "IRRF", value: irrf.tax, sign: "negative" },
+        {
+          key: "other-discounts",
+          label: "Outros descontos",
+          value: fromCents(otherDiscountsCents),
+          sign: "negative",
+        },
+        {
+          key: "total-discounts",
+          label: "Total de descontos",
+          value: fromCents(totalDiscountsCents),
+          sign: "negative",
+        },
+        { key: "fgts-base", label: "Base de FGTS", value: fgts.base },
+        {
+          key: "fgts",
+          label: "FGTS (encargo da empresa)",
+          value: fgts.amount,
+          hint: "Não é descontado do funcionário.",
+        },
+        {
+          key: "net",
+          label: "Salário líquido",
+          value: fromCents(netCents),
+          emphasis: true,
+        },
+      ],
+      steps: [
+        {
+          label: "Total de proventos",
+          value: fromCents(grossCents),
+          children: earnings.map((item) => ({
+            label: item.description || "Rubrica",
+            value: item.amount,
+            note: `INSS: ${item.inss ? "sim" : "não"} · IRRF: ${
+              item.irrf ? "sim" : "não"
+            } · FGTS: ${item.fgts ? "sim" : "não"}`,
+          })),
+        },
+        { label: "INSS", children: inssSteps(inss) },
+        { label: "IRRF", children: irrfSteps(irrf) },
+        { label: "FGTS", children: fgtsSteps(fgts) },
+        {
+          label: "Total de descontos do funcionário",
+          expression: "INSS + IRRF + outros descontos",
+          value: fromCents(totalDiscountsCents),
+          children: [
+            { label: "INSS", value: inss.total },
+            { label: "IRRF", value: irrf.tax },
+            ...discounts.map((item) => ({
+              label: item.description || "Desconto",
+              value: item.amount,
+              note: item.irrfDeductible
+                ? "Dedutível da base do IRRF."
+                : "Não reduz a base do IRRF.",
+            })),
+          ],
+        },
+        {
+          label: "Salário líquido",
+          expression: "Total de proventos − total de descontos",
+          value: fromCents(netCents),
+          note: "O FGTS é encargo do empregador e não integra os descontos do funcionário.",
+        },
+      ],
+      appliedRules: [
+        ruleReference(inss.rule),
+        ruleReference(irrf.rule),
+        ruleReference(fgts.rule),
+      ],
+      warnings: [
+        ...(inss.cappedByCeiling
+          ? ["A base do INSS foi limitada ao teto previdenciário vigente."]
+          : []),
+        ...(netCents < 0 ? ["Os descontos informados superam os proventos."] : []),
+        `Método de IRRF aplicado: ${irrfMethodLabel(irrf.method)}.`,
+      ],
+    };
+  },
 };
 
-/** Cálculo reverso — estrutura apenas (usará solveByBisection). */
+/** Cálculo reverso — será implementado em uma etapa posterior. */
 export const netToGrossCalculator: Calculator<NetToGrossInput> = {
   id: "liquido-para-bruto",
   name: "Salário líquido → bruto",
