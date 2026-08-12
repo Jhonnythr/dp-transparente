@@ -10,33 +10,141 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CalculadorasRouteImport } from './routes/calculadoras'
+import { Route as CustoFuncionarioRouteImport } from './routes/custo-funcionario'
+import { Route as DecimoTerceiroRouteImport } from './routes/decimo-terceiro'
+import { Route as FeriasRouteImport } from './routes/ferias'
+import { Route as FolhaRouteImport } from './routes/folha'
+import { Route as LiquidoParaBrutoRouteImport } from './routes/liquido-para-bruto'
+import { Route as RescisaoRouteImport } from './routes/rescisao'
+import { Route as SobreRouteImport } from './routes/sobre'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CalculadorasRoute = CalculadorasRouteImport.update({
+  id: '/calculadoras',
+  path: '/calculadoras',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CustoFuncionarioRoute = CustoFuncionarioRouteImport.update({
+  id: '/custo-funcionario',
+  path: '/custo-funcionario',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DecimoTerceiroRoute = DecimoTerceiroRouteImport.update({
+  id: '/decimo-terceiro',
+  path: '/decimo-terceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FeriasRoute = FeriasRouteImport.update({
+  id: '/ferias',
+  path: '/ferias',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FolhaRoute = FolhaRouteImport.update({
+  id: '/folha',
+  path: '/folha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LiquidoParaBrutoRoute = LiquidoParaBrutoRouteImport.update({
+  id: '/liquido-para-bruto',
+  path: '/liquido-para-bruto',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RescisaoRoute = RescisaoRouteImport.update({
+  id: '/rescisao',
+  path: '/rescisao',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/calculadoras': typeof CalculadorasRoute
+  '/custo-funcionario': typeof CustoFuncionarioRoute
+  '/decimo-terceiro': typeof DecimoTerceiroRoute
+  '/ferias': typeof FeriasRoute
+  '/folha': typeof FolhaRoute
+  '/liquido-para-bruto': typeof LiquidoParaBrutoRoute
+  '/rescisao': typeof RescisaoRoute
+  '/sobre': typeof SobreRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/calculadoras': typeof CalculadorasRoute
+  '/custo-funcionario': typeof CustoFuncionarioRoute
+  '/decimo-terceiro': typeof DecimoTerceiroRoute
+  '/ferias': typeof FeriasRoute
+  '/folha': typeof FolhaRoute
+  '/liquido-para-bruto': typeof LiquidoParaBrutoRoute
+  '/rescisao': typeof RescisaoRoute
+  '/sobre': typeof SobreRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/calculadoras': typeof CalculadorasRoute
+  '/custo-funcionario': typeof CustoFuncionarioRoute
+  '/decimo-terceiro': typeof DecimoTerceiroRoute
+  '/ferias': typeof FeriasRoute
+  '/folha': typeof FolhaRoute
+  '/liquido-para-bruto': typeof LiquidoParaBrutoRoute
+  '/rescisao': typeof RescisaoRoute
+  '/sobre': typeof SobreRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/calculadoras'
+    | '/custo-funcionario'
+    | '/decimo-terceiro'
+    | '/ferias'
+    | '/folha'
+    | '/liquido-para-bruto'
+    | '/rescisao'
+    | '/sobre'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/calculadoras'
+    | '/custo-funcionario'
+    | '/decimo-terceiro'
+    | '/ferias'
+    | '/folha'
+    | '/liquido-para-bruto'
+    | '/rescisao'
+    | '/sobre'
+  id:
+    | '__root__'
+    | '/'
+    | '/calculadoras'
+    | '/custo-funcionario'
+    | '/decimo-terceiro'
+    | '/ferias'
+    | '/folha'
+    | '/liquido-para-bruto'
+    | '/rescisao'
+    | '/sobre'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CalculadorasRoute: typeof CalculadorasRoute
+  CustoFuncionarioRoute: typeof CustoFuncionarioRoute
+  DecimoTerceiroRoute: typeof DecimoTerceiroRoute
+  FeriasRoute: typeof FeriasRoute
+  FolhaRoute: typeof FolhaRoute
+  LiquidoParaBrutoRoute: typeof LiquidoParaBrutoRoute
+  RescisaoRoute: typeof RescisaoRoute
+  SobreRoute: typeof SobreRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +156,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/calculadoras': {
+      id: '/calculadoras'
+      path: '/calculadoras'
+      fullPath: '/calculadoras'
+      preLoaderRoute: typeof CalculadorasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/custo-funcionario': {
+      id: '/custo-funcionario'
+      path: '/custo-funcionario'
+      fullPath: '/custo-funcionario'
+      preLoaderRoute: typeof CustoFuncionarioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/decimo-terceiro': {
+      id: '/decimo-terceiro'
+      path: '/decimo-terceiro'
+      fullPath: '/decimo-terceiro'
+      preLoaderRoute: typeof DecimoTerceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ferias': {
+      id: '/ferias'
+      path: '/ferias'
+      fullPath: '/ferias'
+      preLoaderRoute: typeof FeriasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/folha': {
+      id: '/folha'
+      path: '/folha'
+      fullPath: '/folha'
+      preLoaderRoute: typeof FolhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/liquido-para-bruto': {
+      id: '/liquido-para-bruto'
+      path: '/liquido-para-bruto'
+      fullPath: '/liquido-para-bruto'
+      preLoaderRoute: typeof LiquidoParaBrutoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rescisao': {
+      id: '/rescisao'
+      path: '/rescisao'
+      fullPath: '/rescisao'
+      preLoaderRoute: typeof RescisaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CalculadorasRoute: CalculadorasRoute,
+  CustoFuncionarioRoute: CustoFuncionarioRoute,
+  DecimoTerceiroRoute: DecimoTerceiroRoute,
+  FeriasRoute: FeriasRoute,
+  FolhaRoute: FolhaRoute,
+  LiquidoParaBrutoRoute: LiquidoParaBrutoRoute,
+  RescisaoRoute: RescisaoRoute,
+  SobreRoute: SobreRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

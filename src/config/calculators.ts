@@ -1,0 +1,87 @@
+import type { CalculationStatus } from "@/calculations/types";
+
+export type CalculatorCategory = "Folha" | "Benefícios trabalhistas" | "Empresa";
+
+export interface CalculatorMeta {
+  id: string;
+  title: string;
+  shortTitle: string;
+  description: string;
+  path: string;
+  category: CalculatorCategory;
+  status: CalculationStatus;
+}
+
+/** Single source of truth for navigation, cards and calculator pages. */
+export const calculators: CalculatorMeta[] = [
+  {
+    id: "folha",
+    title: "Folha de pagamento",
+    shortTitle: "Folha de pagamento",
+    description: "Calcule salário bruto, descontos e salário líquido.",
+    path: "/folha",
+    category: "Folha",
+    status: "in-development",
+  },
+  {
+    id: "liquido-para-bruto",
+    title: "Salário líquido → bruto",
+    shortTitle: "Líquido → bruto",
+    description:
+      "Descubra qual salário bruto é necessário para atingir determinado salário líquido.",
+    path: "/liquido-para-bruto",
+    category: "Folha",
+    status: "in-development",
+  },
+  {
+    id: "ferias",
+    title: "Férias",
+    shortTitle: "Férias",
+    description: "Calcule férias e 1/3 constitucional.",
+    path: "/ferias",
+    category: "Benefícios trabalhistas",
+    status: "coming-soon",
+  },
+  {
+    id: "decimo-terceiro",
+    title: "13º salário",
+    shortTitle: "13º salário",
+    description: "Calcule o décimo terceiro salário.",
+    path: "/decimo-terceiro",
+    category: "Benefícios trabalhistas",
+    status: "coming-soon",
+  },
+  {
+    id: "custo-funcionario",
+    title: "Custo do funcionário",
+    shortTitle: "Custo do funcionário",
+    description:
+      "Veja quanto um funcionário representa de custo mensal e anual para a empresa.",
+    path: "/custo-funcionario",
+    category: "Empresa",
+    status: "coming-soon",
+  },
+  {
+    id: "rescisao",
+    title: "Rescisão",
+    shortTitle: "Rescisão",
+    description: "Calculadora de rescisão trabalhista.",
+    path: "/rescisao",
+    category: "Empresa",
+    status: "coming-soon",
+  },
+];
+
+export const calculatorCategories: CalculatorCategory[] = [
+  "Folha",
+  "Benefícios trabalhistas",
+  "Empresa",
+];
+
+export function calculatorsByCategory(category: CalculatorCategory): CalculatorMeta[] {
+  return calculators.filter((calculator) => calculator.category === category);
+}
+
+export function getCalculatorMeta(id: string): CalculatorMeta | undefined {
+  return calculators.find((calculator) => calculator.id === id);
+}
