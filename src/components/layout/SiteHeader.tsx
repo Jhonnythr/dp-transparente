@@ -104,7 +104,7 @@ export function SiteHeader() {
       </div>
 
       <div className="hidden border-t border-border bg-surface md:block">
-        <div className="mx-auto flex w-full max-w-6xl items-center gap-6 overflow-x-auto px-4 py-2 sm:px-6">
+        <div className="mx-auto flex w-full max-w-6xl items-center gap-4 overflow-x-auto px-4 py-2 sm:px-6">
           {calculatorCategories.map((category) => (
             <div key={category} className="flex shrink-0 items-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -114,7 +114,7 @@ export function SiteHeader() {
                 <Link
                   key={calculator.id}
                   to={calculator.path}
-                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  className="flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                   activeProps={{ className: "bg-muted text-foreground" }}
                 >
                   {calculator.shortTitle}
