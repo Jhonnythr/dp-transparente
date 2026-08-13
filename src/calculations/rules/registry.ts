@@ -1,12 +1,14 @@
+import { rules2026 } from "./2026";
 import type { LegalRule, LegalRuleType } from "./types";
 
 /**
- * Registry of legal rules by vigência.
+ * Registry das regras legais por vigência.
  *
- * Intentionally EMPTY in this foundation stage — no invented alíquotas or
- * limites. Later stages register real tables here (one entry per vigência).
+ * As tabelas são importadas como DADOS (import estático), nunca por
+ * side-effect: assim o bundle de produção jamais pode descartá-las
+ * (`sideEffects: false` no package.json permitiria remover um `import "./2026"`).
  */
-export const legalRules: LegalRule[] = [];
+export const legalRules: LegalRule[] = [...rules2026];
 
 export function registerLegalRule(rule: LegalRule): void {
   const index = legalRules.findIndex((existing) => existing.id === rule.id);
@@ -32,6 +34,16 @@ export function findRule(type: LegalRuleType, referenceDate: string = todayISO()
   return matches[0] ?? null;
 }
 
+/** Regra por id (usada para parâmetros gerais de folha). */
+export function findRuleById(id: string): LegalRule | null {
+  return legalRules.find((rule) => rule.id === id) ?? null;
+}
+
 export function listRules(type?: LegalRuleType): LegalRule[] {
   return type ? legalRules.filter((rule) => rule.type === type) : [...legalRules];
+}
+
+/** Parâmetros gerais de folha vigentes (divisores, dias úteis, repousos). */
+export function payrollParameters(referenceDate: string = todayISO()): LegalRule | null {
+  return findRule("outros", referenceDate);
 }
