@@ -1,5 +1,3 @@
 export * from "./types";
 export * from "./registry";
-
-// Registro das tabelas legais por vigência (side-effect).
-import "./2026";
+export { rules2026 } from "./2026";
