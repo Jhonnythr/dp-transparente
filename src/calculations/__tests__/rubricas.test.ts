@@ -141,7 +141,7 @@ describe("Biblioteca de rubricas", () => {
       }),
     );
     expect(value("inss-base")).toBeCloseTo(3500, 2);
-    expect(value("fgts-base")).toBeCloseTo(280, 2 - 2);
+    expect(value("fgts-base")).toBeCloseTo(3500, 2);
     expect(value("taxable-gross")).toBeCloseTo(3500, 2);
   });
 
