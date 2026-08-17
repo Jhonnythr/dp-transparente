@@ -51,10 +51,16 @@ export interface PayrollInput {
 
 /** Entrada do cálculo reverso (salário líquido -> bruto). */
 export interface NetToGrossInput {
+  /** Líquido desejado. */
   netSalary: number;
   dependents: number;
+  familyDependents?: number;
+  monthlyHours?: number;
+  earnings: EarningItem[];
+  discounts: DiscountItem[];
   referenceDate?: string;
 }
+
 
 export const BASE_SALARY_EARNING_ID = "salario-base";
 export const DEFAULT_MONTHLY_HOURS = 220;
