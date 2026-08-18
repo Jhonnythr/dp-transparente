@@ -31,7 +31,7 @@ export const calculators: CalculatorMeta[] = [
       "Descubra qual salário bruto é necessário para atingir determinado salário líquido.",
     path: "/liquido-para-bruto",
     category: "Folha",
-    status: "in-development",
+    status: "available",
   },
   {
     id: "ferias",
