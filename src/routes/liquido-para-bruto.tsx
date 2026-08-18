@@ -1,20 +1,31 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Settings2 } from "lucide-react";
 import { useState } from "react";
 
-import { netToGrossCalculator, type NetToGrossInput } from "@/calculations/salary";
+import {
+  DEFAULT_MONTHLY_HOURS,
+  netToGrossCalculator,
+  type DiscountItem,
+  type EarningItem,
+  type NetToGrossInput,
+} from "@/calculations/salary";
 import type { CalculationResult } from "@/calculations/types";
+import { CalculationMemory } from "@/components/common/CalculationMemory";
 import { InfoCard } from "@/components/common/InfoCard";
 import { PendingCalculation } from "@/components/common/PendingCalculation";
 import { ResultCard } from "@/components/common/ResultCard";
 import { FormActions } from "@/components/form/FormActions";
 import { MoneyInput } from "@/components/form/MoneyInput";
 import { NumberField } from "@/components/form/NumberField";
+import { SelectField } from "@/components/form/SelectField";
 import { CalculatorLayout } from "@/components/layout/CalculatorLayout";
+import { DiscountsSection, EarningsSection } from "@/components/payroll/RubricSections";
+import { Switch } from "@/components/ui/switch";
 import { getCalculatorMeta } from "@/config/calculators";
 
-const title = "Salário líquido para bruto: cálculo reverso | CalculaDP";
+const title = "Salário líquido para bruto: cálculo reverso 2026 | CalculaDP";
 const description =
-  "Descubra qual salário bruto é necessário para atingir um determinado salário líquido, considerando INSS e IRRF.";
+  "Descubra qual salário bruto é necessário para atingir um determinado salário líquido, com INSS, IRRF 2026, FGTS, salário-família e rubricas.";
 
 export const Route = createFileRoute("/liquido-para-bruto")({
   head: () => ({
@@ -30,38 +41,165 @@ export const Route = createFileRoute("/liquido-para-bruto")({
   component: NetToGrossPage,
 });
 
-const emptyInput: NetToGrossInput = { netSalary: 0, dependents: 0 };
+/** Competência usada para selecionar as tabelas legais vigentes (mesma da folha). */
+const REFERENCE_DATE = "2026-01-01";
+const REFERENCE_YEAR = 2026;
+
+const emptyInput: NetToGrossInput = {
+  netSalary: 0,
+  dependents: 0,
+  familyDependents: 0,
+  monthlyHours: DEFAULT_MONTHLY_HOURS,
+  earnings: [],
+  discounts: [],
+  referenceDate: REFERENCE_DATE,
+};
+
+const ADVANCED_WARNING =
+  "Alterar manualmente a incidência pode modificar o resultado do cálculo. Utilize esta opção somente quando tiver conhecimento da natureza da rubrica ou quando houver regra específica aplicável ao caso.";
 
 function NetToGrossPage() {
   const meta = getCalculatorMeta("liquido-para-bruto")!;
   const [input, setInput] = useState<NetToGrossInput>(emptyInput);
   const [result, setResult] = useState<CalculationResult | null>(null);
+  const [advanced, setAdvanced] = useState(false);
+  const [customHours, setCustomHours] = useState(false);
+
+  const update = <Key extends keyof NetToGrossInput>(key: Key, value: NetToGrossInput[Key]) =>
+    setInput((current) => ({ ...current, [key]: value }));
 
   return (
     <CalculatorLayout
       calculator={meta}
       form={
-        <div className="space-y-5 rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
-          <h2 className="text-base font-semibold">Salário líquido desejado</h2>
+        <div className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">Salário líquido desejado</h2>
+            <div className="flex items-center gap-4">
+              <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+                Ano de referência: {REFERENCE_YEAR}
+              </span>
+              <label className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Settings2 className="size-4" />
+                Modo avançado
+                <Switch checked={advanced} onCheckedChange={setAdvanced} />
+              </label>
+            </div>
+          </div>
+
+          {advanced ? (
+            <p className="rounded-lg bg-muted/60 p-3 text-xs text-muted-foreground">
+              {ADVANCED_WARNING}
+            </p>
+          ) : null}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput
               id="salario-liquido"
               label="Salário líquido desejado"
               value={input.netSalary}
-              onChange={(value) => setInput((current) => ({ ...current, netSalary: value }))}
+              onChange={(value) => update("netSalary", value)}
               explanation="Valor que o funcionário deve receber depois dos descontos legais."
+              {...(result && !result.ok && result.fieldErrors?.["netSalary"]
+                ? { error: result.fieldErrors["netSalary"] }
+                : {})}
             />
             <NumberField
               id="dependentes-reverso"
-              label="Dependentes"
+              label="Dependentes para IRRF"
               value={input.dependents}
-              onChange={(value) => setInput((current) => ({ ...current, dependents: value }))}
+              onChange={(value) => update("dependents", value)}
+              explanation="Cada dependente gera dedução mensal na base do IRRF."
             />
+            <SelectField
+              id="jornada-reverso"
+              label="Jornada mensal"
+              value={customHours ? "outro" : String(input.monthlyHours ?? DEFAULT_MONTHLY_HOURS)}
+              onChange={(value) => {
+                if (value === "outro") {
+                  setCustomHours(true);
+                  return;
+                }
+                setCustomHours(false);
+                update("monthlyHours", Number(value));
+              }}
+              options={[
+                { value: "220", label: "220 horas" },
+                { value: "200", label: "200 horas" },
+                { value: "180", label: "180 horas" },
+                { value: "outro", label: "Outro" },
+              ]}
+            />
+            {customHours ? (
+              <NumberField
+                id="jornada-reverso-outro"
+                label="Jornada mensal (horas)"
+                value={input.monthlyHours ?? DEFAULT_MONTHLY_HOURS}
+                onChange={(value) => update("monthlyHours", value)}
+                suffix="h"
+              />
+            ) : null}
           </div>
 
+          <section className="space-y-3 rounded-lg border border-border p-4">
+            <h3 className="text-sm font-semibold">Salário-família</h3>
+            <NumberField
+              id="dependentes-salario-familia-reverso"
+              label="Dependentes para salário-família"
+              value={input.familyDependents ?? 0}
+              onChange={(value) => update("familyDependents", value)}
+              explanation="Quantidade independente dos dependentes de IRRF. A cota e o limite vêm da tabela legal da competência."
+            />
+          </section>
+
+          <EarningsSection
+            items={input.earnings}
+            referenceDate={REFERENCE_DATE}
+            advanced={advanced}
+            onAdd={(item) =>
+              setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
+            }
+            onUpdate={(id, patch) =>
+              setInput((current) => ({
+                ...current,
+                earnings: current.earnings.map((each) =>
+                  each.id === id ? ({ ...each, ...patch } as EarningItem) : each,
+                ),
+              }))
+            }
+            onRemove={(id) =>
+              setInput((current) => ({
+                ...current,
+                earnings: current.earnings.filter((each) => each.id !== id),
+              }))
+            }
+          />
+
+          <DiscountsSection
+            items={input.discounts}
+            referenceDate={REFERENCE_DATE}
+            advanced={advanced}
+            onAdd={(item) =>
+              setInput((current) => ({ ...current, discounts: [...current.discounts, item] }))
+            }
+            onUpdate={(id, patch) =>
+              setInput((current) => ({
+                ...current,
+                discounts: current.discounts.map((each) =>
+                  each.id === id ? ({ ...each, ...patch } as DiscountItem) : each,
+                ),
+              }))
+            }
+            onRemove={(id) =>
+              setInput((current) => ({
+                ...current,
+                discounts: current.discounts.filter((each) => each.id !== id),
+              }))
+            }
+          />
+
           <FormActions
-            onCalculate={() => setResult(netToGrossCalculator.calculate(input))}
+            onCalculate={() => setResult(netToGrossCalculator.calculate(input, REFERENCE_DATE))}
             onClear={() => {
               setInput(emptyInput);
               setResult(null);
@@ -71,20 +209,31 @@ function NetToGrossPage() {
         </div>
       }
       aside={
-        <InfoCard title="Cálculo reverso">
-          O cálculo reverso usará um solver numérico sobre a mesma fórmula da folha, garantindo
-          coerência entre as duas calculadoras.
+        <InfoCard title="Como o cálculo reverso é feito">
+          O CalculaDP não inverte as fórmulas: ele testa salários brutos no mesmo motor da
+          calculadora de folha (INSS progressivo, IRRF 2026, FGTS, salário-família, rubricas e
+          faltas) usando busca binária em centavos, até encontrar o bruto que produz o líquido
+          desejado.
         </InfoCard>
       }
       result={
         result && result.ok ? (
-          <ResultCard title="Resultado" values={result.values} />
+          <ResultCard
+            title="Resultado do cálculo reverso"
+            values={result.values}
+            {...(result.warnings?.length ? { footnote: result.warnings.join(" ") } : {})}
+          />
         ) : (
           <PendingCalculation
             {...(result && !result.ok ? { message: result.message } : {})}
-            detail="O cálculo reverso depende da fórmula da folha de pagamento, que será implementada em uma etapa posterior."
+            detail="Informe o líquido desejado e clique em Calcular salário bruto."
           />
         )
+      }
+      memory={
+        result && result.ok ? (
+          <CalculationMemory steps={result.steps} appliedRules={result.appliedRules} />
+        ) : undefined
       }
     />
   );
