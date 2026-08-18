@@ -7,7 +7,7 @@ import { computeInss, inssSteps, ruleReference } from "../inss";
 import { computeIrrf, irrfMethodLabel, irrfSteps } from "../irrf";
 import { todayISO } from "../rules";
 import { computeSalarioFamilia, salarioFamiliaSteps } from "../salario-familia";
-import { notImplemented, type Calculator, type CalculationResult, type CalculationStep } from "../types";
+import type { Calculator, CalculationResult, CalculationStep } from "../types";
 
 /** Rubrica de provento configurável pelo usuário. */
 export interface EarningItem {
