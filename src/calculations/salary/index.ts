@@ -372,10 +372,162 @@ export const payrollCalculator: Calculator<PayrollInput> = {
   },
 };
 
-/** Cálculo reverso — será implementado em uma etapa posterior. */
+/**
+ * Cálculo reverso (líquido → bruto).
+ *
+ * Não há inversão algébrica: INSS e IRRF têm faixas progressivas, tetos,
+ * deduções e arredondamentos. O algoritmo usa busca binária em centavos
+ * inteiros sobre o MESMO motor da folha (`payrollCalculator`), garantindo
+ * resultados idênticos entre as duas calculadoras. As tabelas legais e a
+ * biblioteca de rubricas são carregadas uma única vez (módulos em memória),
+ * então cada iteração é apenas aritmética local.
+ */
 export const netToGrossCalculator: Calculator<NetToGrossInput> = {
   id: "liquido-para-bruto",
   name: "Salário líquido → bruto",
-  status: "in-development",
-  calculate: (): CalculationResult => notImplemented(),
+  status: "available",
+  calculate: (input, referenceDate): CalculationResult => {
+    const reference = input.referenceDate ?? referenceDate ?? todayISO();
+    const targetCents = toCents(input.netSalary);
+
+    if (targetCents <= 0) {
+      return {
+        ok: false,
+        reason: "invalid-input",
+        message: "Informe o salário líquido desejado para calcular o bruto.",
+        fieldErrors: { netSalary: "Obrigatório e maior que zero." },
+      };
+    }
+
+    const payrollFor = (baseCents: number) =>
+      payrollCalculator.calculate(
+        {
+          baseSalary: fromCents(baseCents),
+          dependents: input.dependents,
+          ...(input.familyDependents !== undefined
+            ? { familyDependents: input.familyDependents }
+            : {}),
+          ...(input.monthlyHours !== undefined ? { monthlyHours: input.monthlyHours } : {}),
+          earnings: input.earnings,
+          discounts: input.discounts,
+          referenceDate: reference,
+        },
+        reference,
+      );
+
+    const netOf = (result: CalculationResult): number | null => {
+      if (!result.ok) return null;
+      const net = result.values.find((value) => value.key === "net");
+      return net ? toCents(net.value) : null;
+    };
+
+    // Limite superior: dobra até que o líquido alcance o alvo.
+    let high = Math.max(targetCents, 100_00);
+    let iterations = 0;
+    for (let i = 0; i < 40; i += 1) {
+      const probe = payrollFor(high);
+      if (!probe.ok) return probe;
+      const net = netOf(probe);
+      iterations += 1;
+      if (net !== null && net >= targetCents) break;
+      high *= 2;
+    }
+
+    let low = 1;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      const probe = payrollFor(middle);
+      if (!probe.ok) return probe;
+      const net = netOf(probe);
+      iterations += 1;
+      if (net !== null && net >= targetCents) high = middle;
+      else low = middle + 1;
+    }
+
+    // Compara o candidato com o centavo anterior e escolhe o mais próximo.
+    let bestBase = low;
+    let bestResult = payrollFor(low);
+    if (!bestResult.ok) return bestResult;
+    let bestNet = netOf(bestResult) ?? 0;
+
+    if (low > 1) {
+      const previous = payrollFor(low - 1);
+      if (previous.ok) {
+        const previousNet = netOf(previous) ?? 0;
+        if (Math.abs(previousNet - targetCents) < Math.abs(bestNet - targetCents)) {
+          bestBase = low - 1;
+          bestResult = previous;
+          bestNet = previousNet;
+        }
+      }
+      iterations += 1;
+    }
+
+    const differenceCents = bestNet - targetCents;
+    const grossValue = bestResult.values.find((value) => value.key === "gross");
+
+    return {
+      ok: true,
+      values: [
+        {
+          key: "base-salary",
+          label: "Salário base necessário",
+          value: fromCents(bestBase),
+          emphasis: true,
+          hint: "Valor do salário contratual que produz o líquido desejado.",
+        },
+        ...(grossValue
+          ? [
+              {
+                key: "gross-found",
+                label: "Total de proventos (bruto)",
+                value: grossValue.value,
+                sign: "positive" as const,
+              },
+            ]
+          : []),
+        { key: "net-target", label: "Líquido desejado", value: fromCents(targetCents) },
+        { key: "net-found", label: "Líquido encontrado", value: fromCents(bestNet) },
+        {
+          key: "net-difference",
+          label: "Diferença",
+          value: fromCents(differenceCents),
+          ...(differenceCents === 0 ? {} : { sign: "negative" as const }),
+        },
+        ...bestResult.values.filter((value) =>
+          ["inss", "irrf", "fgts", "other-discounts", "total-discounts"].includes(value.key),
+        ),
+      ],
+      steps: [
+        {
+          label: "Busca do salário bruto",
+          expression: `Busca binária em centavos sobre o motor da folha (${iterations} iterações)`,
+          value: fromCents(bestBase),
+          note: "Cada tentativa de salário base é submetida ao mesmo cálculo de INSS, IRRF, FGTS, salário-família, rubricas e faltas usado na calculadora de folha, até o líquido coincidir com o desejado na casa dos centavos.",
+          children: [
+            { label: "Líquido desejado", value: fromCents(targetCents) },
+            { label: "Líquido obtido com o bruto encontrado", value: fromCents(bestNet) },
+            { label: "Diferença", value: fromCents(differenceCents) },
+          ],
+        },
+        ...bestResult.steps,
+      ],
+      appliedRules: bestResult.appliedRules,
+      warnings: [
+        ...(bestResult.warnings ?? []),
+        ...(differenceCents === 0
+          ? ["O bruto encontrado reproduz exatamente o líquido desejado."]
+          : Math.abs(differenceCents) <= 1
+            ? [
+                "Há uma diferença de R$ 0,01 causada exclusivamente pelos arredondamentos legais de INSS e IRRF: não existe salário bruto que produza o líquido informado com exatidão.",
+              ]
+            : [
+                `O líquido mais próximo possível difere em ${formatCurrency(
+                  fromCents(differenceCents),
+                )} por causa dos arredondamentos e faixas progressivas.`,
+              ]),
+      ],
+    };
+  },
 };
+
