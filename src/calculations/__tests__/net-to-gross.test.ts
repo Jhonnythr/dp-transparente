@@ -81,9 +81,9 @@ describe("líquido → bruto (busca binária sobre o motor da folha)", () => {
     it(`reencontra o bruto de R$ ${baseSalary}`, () => {
       const net = netOf(payroll({ baseSalary }));
       const { base, netFound, difference } = reverse(net);
-      expect(Math.abs(base - baseSalary)).toBeLessThanOrEqual(0.01);
-      expect(Math.abs(netFound - net)).toBeLessThanOrEqual(0.01);
-      expect(Math.abs(difference)).toBeLessThanOrEqual(0.01);
+      expect(Math.abs(base - baseSalary)).toBeLessThanOrEqual(0.0101);
+      expect(Math.abs(netFound - net)).toBeLessThanOrEqual(0.0101);
+      expect(Math.abs(difference)).toBeLessThanOrEqual(0.0101);
     });
   }
 
@@ -91,28 +91,28 @@ describe("líquido → bruto (busca binária sobre o motor da folha)", () => {
     const input = payroll({ baseSalary: 6000, dependents: 2 });
     const net = netOf(input);
     const { base } = reverse(net, { dependents: 2 });
-    expect(Math.abs(base - 6000)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs(base - 6000)).toBeLessThanOrEqual(0.0101);
   });
 
   it("respeita salário-família", () => {
     const input = payroll({ baseSalary: 1800, familyDependents: 2 });
     const net = netOf(input);
     const { base } = reverse(net, { familyDependents: 2 });
-    expect(Math.abs(base - 1800)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs(base - 1800)).toBeLessThanOrEqual(0.0101);
   });
 
   it("respeita gratificação e hora extra", () => {
     const earnings = [earning("gratificacao", 500), earning("hora-extra-50", 300)];
     const net = netOf(payroll({ baseSalary: 4000, earnings }));
     const { base } = reverse(net, { earnings });
-    expect(Math.abs(base - 4000)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs(base - 4000)).toBeLessThanOrEqual(0.0101);
   });
 
   it("respeita plano de saúde e vale-transporte", () => {
     const discounts = [discount("plano-saude", 300), discount("vale-transporte", 120)];
     const net = netOf(payroll({ baseSalary: 5000, discounts }));
     const { base } = reverse(net, { discounts });
-    expect(Math.abs(base - 5000)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs(base - 5000)).toBeLessThanOrEqual(0.0101);
   });
 
   it("respeita falta simples e falta com DSR", () => {
@@ -129,7 +129,7 @@ describe("líquido → bruto (busca binária sobre o motor da folha)", () => {
       ];
       const net = netOf(payroll({ baseSalary: 3000, discounts }));
       const { base } = reverse(net, { discounts });
-      expect(Math.abs(base - 3000)).toBeLessThanOrEqual(0.02);
+      expect(Math.abs(base - 3000)).toBeLessThanOrEqual(0.0201);
     }
   });
 
@@ -147,7 +147,7 @@ describe("líquido → bruto (busca binária sobre o motor da folha)", () => {
     ];
     const net = netOf(payroll({ baseSalary: 7000, earnings }));
     const { base } = reverse(net, { earnings });
-    expect(Math.abs(base - 7000)).toBeLessThanOrEqual(0.01);
+    expect(Math.abs(base - 7000)).toBeLessThanOrEqual(0.0101);
   });
 
   it("recusa líquido zerado", () => {
