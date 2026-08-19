@@ -187,9 +187,16 @@ export const payrollCalculator: Calculator<PayrollInput> = {
       resolvedDiscounts.filter((item) => item.irrfDeductible).map((item) => toCents(item.amount)),
     );
 
-    const inss = computeInss(fromCents(inssBaseCents), reference);
-    const fgts = computeFgts(fromCents(fgtsBaseCents), reference);
-    if (!inss || !fgts) {
+    const regime = input.regime ?? DEFAULT_REGIME;
+    const proLabore = regime === "pro-labore";
+
+    // INSS: progressivo (CLT) ou 11% do contribuinte individual (pró-labore).
+    const inss = proLabore
+      ? computeInssProLabore(fromCents(inssBaseCents), reference)
+      : computeInss(fromCents(inssBaseCents), reference);
+    // FGTS não se aplica ao pró-labore (não é remuneração de empregado).
+    const fgts = proLabore ? null : computeFgts(fromCents(fgtsBaseCents), reference);
+    if (!inss || (!proLabore && !fgts)) {
       return {
         ok: false,
         reason: "missing-rule",
@@ -215,13 +222,12 @@ export const payrollCalculator: Calculator<PayrollInput> = {
     }
 
     // Salário-família: provento separado, sem incidência de INSS/IRRF/FGTS.
-    const familyDependents = input.familyDependents ?? 0;
-    const family = computeSalarioFamilia(
-      fromCents(inssBaseCents),
-      familyDependents,
-      reference,
-    );
-    if (!family) {
+    // Não se aplica ao pró-labore (benefício de empregado/avulso).
+    const familyDependents = proLabore ? 0 : (input.familyDependents ?? 0);
+    const family = proLabore
+      ? null
+      : computeSalarioFamilia(fromCents(inssBaseCents), familyDependents, reference);
+    if (!proLabore && !family) {
       return {
         ok: false,
         reason: "missing-rule",
@@ -229,7 +235,8 @@ export const payrollCalculator: Calculator<PayrollInput> = {
       };
     }
 
-    const familyCents = toCents(family.amount);
+    const familyCents = toCents(family?.amount ?? 0);
+
     const grossCents = taxableGrossCents + familyCents;
     const totalDiscountsCents = toCents(inss.total) + toCents(irrf.tax) + otherDiscountsCents;
     const netCents = grossCents - totalDiscountsCents;
