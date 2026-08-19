@@ -29,16 +29,22 @@ export interface InssBracketDetail {
 
 export interface InssComputation {
   rule: LegalRule;
+  /** Regime previdenciário aplicado. */
+  regime: "clt" | "pro-labore";
   /** Base informada, antes do teto. */
   incidence: number;
   /** Base efetivamente utilizada (limitada ao teto). */
   base: number;
   ceiling: number;
   cappedByCeiling: boolean;
+  /** Base elevada ao limite mínimo do salário de contribuição. */
+  floorApplied?: boolean;
+  floor?: number;
   brackets: InssBracketDetail[];
   total: number;
   effectiveRate: number;
 }
+
 
 export function ruleReference(rule: LegalRule): AppliedRuleReference {
   return {
