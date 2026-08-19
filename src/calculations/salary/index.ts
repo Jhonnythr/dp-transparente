@@ -3,7 +3,7 @@ import { fromCents, sumCents, toCents } from "@/lib/money";
 
 import { absenceSteps, computeAbsence, type AbsenceParams } from "../ausencias";
 import { computeFgts, fgtsSteps } from "../fgts";
-import { computeInss, inssSteps, ruleReference } from "../inss";
+import { computeInss, computeInssProLabore, inssSteps, ruleReference } from "../inss";
 import { computeIrrf, irrfMethodLabel, irrfSteps } from "../irrf";
 import { todayISO } from "../rules";
 import { computeSalarioFamilia, salarioFamiliaSteps } from "../salario-familia";
@@ -36,6 +36,11 @@ export interface DiscountItem {
   overridden?: boolean;
 }
 
+/** Tipo de remuneração: empregado CLT ou pró-labore (contribuinte individual). */
+export type PayrollRegime = "clt" | "pro-labore";
+
+export const DEFAULT_REGIME: PayrollRegime = "clt";
+
 export interface PayrollInput {
   baseSalary: number;
   /** Dependentes para dedução do IRRF. */
@@ -44,6 +49,8 @@ export interface PayrollInput {
   familyDependents?: number;
   /** Jornada mensal em horas (220, 200, 180 ou outro). */
   monthlyHours?: number;
+  /** Tipo de remuneração (padrão: CLT). */
+  regime?: PayrollRegime;
   earnings: EarningItem[];
   discounts: DiscountItem[];
   referenceDate?: string;
@@ -56,10 +63,12 @@ export interface NetToGrossInput {
   dependents: number;
   familyDependents?: number;
   monthlyHours?: number;
+  regime?: PayrollRegime;
   earnings: EarningItem[];
   discounts: DiscountItem[];
   referenceDate?: string;
 }
+
 
 
 export const BASE_SALARY_EARNING_ID = "salario-base";
