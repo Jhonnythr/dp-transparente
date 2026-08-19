@@ -7,7 +7,12 @@ import { computeInss, computeInssProLabore, inssSteps, ruleReference } from "../
 import { computeIrrf, irrfMethodLabel, irrfSteps } from "../irrf";
 import { todayISO } from "../rules";
 import { computeSalarioFamilia, salarioFamiliaSteps } from "../salario-familia";
-import type { Calculator, CalculationResult, CalculationStep } from "../types";
+import type {
+  Calculator,
+  CalculationResult,
+  CalculationStep,
+  CalculationValue,
+} from "../types";
 
 /** Rubrica de provento configurável pelo usuário. */
 export interface EarningItem {
@@ -253,7 +258,7 @@ export const payrollCalculator: Calculator<PayrollInput> = {
 
     const manualDiscounts = resolvedDiscounts.filter((item) => !item.automatic);
 
-    const fgtsValues: CalculationResultOk["values"] = fgts
+    const fgtsValues: CalculationValue[] = fgts
       ? [
           { key: "fgts-base", label: "Base de FGTS", value: fgts.base },
           {
