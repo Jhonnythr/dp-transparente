@@ -1,3 +1,5 @@
+import { rules2024 } from "./2024";
+import { rules2025 } from "./2025";
 import { rules2026 } from "./2026";
 import type { LegalRule, LegalRuleType } from "./types";
 
@@ -8,7 +10,7 @@ import type { LegalRule, LegalRuleType } from "./types";
  * side-effect: assim o bundle de produção jamais pode descartá-las
  * (`sideEffects: false` no package.json permitiria remover um `import "./2026"`).
  */
-export const legalRules: LegalRule[] = [...rules2026];
+export const legalRules: LegalRule[] = [...rules2024, ...rules2025, ...rules2026];
 
 export function registerLegalRule(rule: LegalRule): void {
   const index = legalRules.findIndex((existing) => existing.id === rule.id);

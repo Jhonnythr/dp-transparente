@@ -26,7 +26,14 @@ export const rules2026: LegalRule[] = [
     limits: {
       /** Teto do salário de contribuição. */
       teto: 8475.55,
+      /** Salário mínimo = limite mínimo do salário de contribuição. */
+      salarioMinimo: 1621.0,
     },
+    referenceValues: {
+      /** Contribuinte individual que presta serviço à empresa (pró-labore). */
+      aliquotaContribuinteIndividual: 0.11,
+    },
+
     source:
       "https://www.gov.br/inss/pt-br/direitos-e-deveres/inscricao-e-contribuicao/tabela-de-contribuicao-mensal",
   },
