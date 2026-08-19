@@ -253,16 +253,23 @@ export const payrollCalculator: Calculator<PayrollInput> = {
 
     const manualDiscounts = resolvedDiscounts.filter((item) => !item.automatic);
 
+    const fgtsValues: CalculationResultOk["values"] = fgts
+      ? [
+          { key: "fgts-base", label: "Base de FGTS", value: fgts.base },
+          {
+            key: "fgts",
+            label: "FGTS (encargo da empresa)",
+            value: fgts.amount,
+            hint: "Não é descontado do funcionário.",
+          },
+        ]
+      : [];
+
     return {
       ok: true,
       values: [
         {
-          key: "regime",
-          label: "Tipo de remuneração",
-          value: 0,
-          text: proLabore ? "Pró-labore" : "Funcionário CLT",
-        },
-        {
+
           key: "taxable-gross",
           label: proLabore ? "Pró-labore bruto" : "Remuneração tributável",
           value: fromCents(taxableGrossCents),
