@@ -257,12 +257,18 @@ export const payrollCalculator: Calculator<PayrollInput> = {
       ok: true,
       values: [
         {
+          key: "regime",
+          label: "Tipo de remuneração",
+          value: 0,
+          text: proLabore ? "Pró-labore" : "Funcionário CLT",
+        },
+        {
           key: "taxable-gross",
-          label: "Remuneração tributável",
+          label: proLabore ? "Pró-labore bruto" : "Remuneração tributável",
           value: fromCents(taxableGrossCents),
           sign: "positive",
         },
-        ...(familyDependents > 0 || familyCents > 0
+        ...(family && (familyDependents > 0 || familyCents > 0)
           ? [
               {
                 key: "salario-familia",
@@ -274,8 +280,17 @@ export const payrollCalculator: Calculator<PayrollInput> = {
             ]
           : []),
         { key: "gross", label: "Total de proventos", value: fromCents(grossCents), sign: "positive" },
-        { key: "inss-base", label: "Base de INSS", value: inss.base },
-        { key: "inss", label: "INSS do empregado", value: inss.total, sign: "negative" },
+        {
+          key: "inss-base",
+          label: proLabore ? "Base previdenciária" : "Base de INSS",
+          value: inss.base,
+        },
+        {
+          key: "inss",
+          label: proLabore ? "INSS do sócio (11%)" : "INSS do empregado",
+          value: inss.total,
+          sign: "negative",
+        },
         { key: "irrf-base", label: "Base de IRRF", value: irrf.base },
         { key: "irrf", label: "IRRF", value: irrf.tax, sign: "negative" },
         {
@@ -290,21 +305,31 @@ export const payrollCalculator: Calculator<PayrollInput> = {
           value: fromCents(totalDiscountsCents),
           sign: "negative",
         },
-        { key: "fgts-base", label: "Base de FGTS", value: fgts.base },
-        {
-          key: "fgts",
-          label: "FGTS (encargo da empresa)",
-          value: fgts.amount,
-          hint: "Não é descontado do funcionário.",
-        },
+        ...(fgts
+          ? [
+              { key: "fgts-base", label: "Base de FGTS", value: fgts.base },
+              {
+                key: "fgts",
+                label: "FGTS (encargo da empresa)",
+                value: fgts.amount,
+                hint: "Não é descontado do funcionário.",
+              },
+            ]
+          : []),
         {
           key: "net",
-          label: "Salário líquido",
+          label: proLabore ? "Pró-labore líquido" : "Salário líquido",
           value: fromCents(netCents),
           emphasis: true,
         },
       ],
       steps: [
+        {
+          label: "Tipo de remuneração",
+          expression: proLabore
+            ? "Pró-labore — contribuinte individual que presta serviço à empresa (sem FGTS e sem salário-família)"
+            : "Funcionário CLT",
+        },
         {
           label: "Proventos",
           value: fromCents(grossCents),
@@ -313,7 +338,7 @@ export const payrollCalculator: Calculator<PayrollInput> = {
               label: item.description || "Rubrica",
               value: item.amount,
             })),
-            ...(familyCents > 0
+            ...(family && familyCents > 0
               ? [{ label: "Salário-família", value: family.amount }]
               : []),
           ],
@@ -323,16 +348,18 @@ export const payrollCalculator: Calculator<PayrollInput> = {
           note: "As incidências vêm da biblioteca de rubricas; no modo avançado podem ser ajustadas manualmente.",
           children: earnings.map((item) => ({
             label: item.description || "Rubrica",
-            expression: `INSS: ${item.inss ? "sim" : "não"} · IRRF: ${
-              item.irrf ? "sim" : "não"
-            } · FGTS: ${item.fgts ? "sim" : "não"}`,
+            expression: proLabore
+              ? `INSS: ${item.inss ? "sim" : "não"} · IRRF: ${item.irrf ? "sim" : "não"}`
+              : `INSS: ${item.inss ? "sim" : "não"} · IRRF: ${
+                  item.irrf ? "sim" : "não"
+                } · FGTS: ${item.fgts ? "sim" : "não"}`,
             ...(item.overridden ? { note: "Incidências ajustadas manualmente." } : {}),
           })),
         },
         { label: "INSS", children: inssSteps(inss) },
         { label: "IRRF", children: irrfSteps(irrf) },
-        { label: "FGTS", children: fgtsSteps(fgts) },
-        { label: "Salário-família", children: salarioFamiliaSteps(family) },
+        ...(fgts ? [{ label: "FGTS", children: fgtsSteps(fgts) }] : []),
+        ...(family ? [{ label: "Salário-família", children: salarioFamiliaSteps(family) }] : []),
         ...absenceSections,
         {
           label: "Outros descontos",
@@ -348,7 +375,7 @@ export const payrollCalculator: Calculator<PayrollInput> = {
             : [{ label: "Nenhum desconto manual informado.", value: 0 }],
         },
         {
-          label: "Total de descontos do funcionário",
+          label: proLabore ? "Total de descontos do sócio" : "Total de descontos do funcionário",
           expression: "INSS + IRRF + demais descontos",
           value: fromCents(totalDiscountsCents),
           children: [
@@ -362,28 +389,34 @@ export const payrollCalculator: Calculator<PayrollInput> = {
           ],
         },
         {
-          label: "Salário líquido",
+          label: proLabore ? "Pró-labore líquido" : "Salário líquido",
           expression: `${formatCurrency(fromCents(grossCents))} − ${formatCurrency(
             fromCents(totalDiscountsCents),
           )}`,
           value: fromCents(netCents),
-          note: "O FGTS é encargo do empregador e não integra os descontos do funcionário.",
+          note: proLabore
+            ? "O pró-labore não gera FGTS de empregado; eventuais encargos patronais do sócio não fazem parte deste cálculo."
+            : "O FGTS é encargo do empregador e não integra os descontos do funcionário.",
         },
       ],
       appliedRules: [
         ruleReference(inss.rule),
         ruleReference(irrf.rule),
-        ruleReference(fgts.rule),
-        ruleReference(family.rule),
+        ...(fgts ? [ruleReference(fgts.rule)] : []),
+        ...(family ? [ruleReference(family.rule)] : []),
       ],
       warnings: [
         ...(inss.cappedByCeiling
           ? ["A base do INSS foi limitada ao teto previdenciário vigente."]
           : []),
+        ...(inss.floorApplied
+          ? ["A base previdenciária foi elevada ao limite mínimo do salário de contribuição."]
+          : []),
         ...(netCents < 0 ? ["Os descontos informados superam os proventos."] : []),
-        ...(familyDependents > 0 && !family.eligible ? [family.reason] : []),
+        ...(family && familyDependents > 0 && !family.eligible ? [family.reason] : []),
         `Método de IRRF aplicado: ${irrfMethodLabel(irrf.method)}.`,
       ],
+
     };
   },
 };
