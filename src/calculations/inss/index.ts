@@ -161,9 +161,19 @@ export function computeInssProLabore(
 
 /** Passos da memória de cálculo do INSS. */
 export function inssSteps(computation: InssComputation): CalculationStep[] {
+  const proLabore = computation.regime === "pro-labore";
+
   const steps: CalculationStep[] = [
+    ...(proLabore
+      ? [
+          {
+            label: "Tipo de remuneração",
+            expression: "Pró-labore (contribuinte individual que presta serviço à empresa)",
+          },
+        ]
+      : []),
     {
-      label: "Base de contribuição do INSS",
+      label: proLabore ? "Base previdenciária" : "Base de contribuição do INSS",
       value: computation.base,
       ...(computation.cappedByCeiling
         ? {
@@ -172,23 +182,37 @@ export function inssSteps(computation: InssComputation): CalculationStep[] {
               computation.ceiling,
             )}; a base foi limitada ao teto.`,
           }
-        : {}),
+        : computation.floorApplied
+          ? {
+              expression: `${formatCurrency(computation.incidence)} elevado ao limite mínimo`,
+              note: `A base foi elevada ao limite mínimo do salário de contribuição (${formatCurrency(
+                computation.floor ?? 0,
+              )}).`,
+            }
+          : {}),
     },
   ];
 
   steps.push({
-    label: "Cálculo progressivo por faixa",
+    label: proLabore ? "Aplicação da alíquota" : "Cálculo progressivo por faixa",
     children: computation.brackets.map((bracket) => ({
       label: bracket.label,
       expression: bracket.used
         ? `${formatCurrency(bracket.portion)} × ${formatPercent(bracket.rate, 1)}`
         : "faixa não utilizada",
       ...(bracket.used ? { value: bracket.amount } : {}),
-      note: `Faixa de ${formatCurrency(bracket.from)} até ${
-        bracket.upTo === null ? formatCurrency(computation.ceiling) : formatCurrency(bracket.upTo)
-      }`,
+      note: proLabore
+        ? `Alíquota de ${formatPercent(bracket.rate, 1)} limitada ao teto de ${formatCurrency(
+            computation.ceiling,
+          )}.`
+        : `Faixa de ${formatCurrency(bracket.from)} até ${
+            bracket.upTo === null
+              ? formatCurrency(computation.ceiling)
+              : formatCurrency(bracket.upTo)
+          }`,
     })),
   });
+
 
   steps.push({
     label: "INSS total",
