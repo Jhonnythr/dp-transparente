@@ -93,6 +93,7 @@ export function computeInss(
 
   return {
     rule,
+    regime: "clt",
     incidence: fromCents(incidenceCents),
     base: fromCents(baseCents),
     ceiling: fromCents(ceilingCents),
@@ -102,6 +103,61 @@ export function computeInss(
     effectiveRate: baseCents > 0 ? totalCents / baseCents : 0,
   };
 }
+
+/**
+ * INSS do PRÓ-LABORE — contribuinte individual que presta serviço à empresa.
+ *
+ * Alíquota de desconto de 11% (art. 4º da Lei 10.666/2003) aplicada sobre o
+ * salário de contribuição, respeitando o limite mínimo (salário mínimo) e o
+ * teto previdenciário da competência. Alíquota, teto e piso vêm da camada de
+ * regras legais — nada é fixado aqui.
+ */
+export function computeInssProLabore(
+  incidence: number,
+  referenceDate: string = todayISO(),
+): InssComputation | null {
+  const rule = findRule("inss", referenceDate);
+  if (!rule) return null;
+
+  const rate = rule.referenceValues?.["aliquotaContribuinteIndividual"];
+  const ceiling = rule.limits?.["teto"];
+  if (rate === undefined || ceiling === undefined) return null;
+
+  const floorCents = toCents(rule.limits?.["salarioMinimo"] ?? 0);
+  const ceilingCents = toCents(ceiling);
+  const incidenceCents = Math.max(0, toCents(incidence));
+
+  let baseCents = Math.min(incidenceCents, ceilingCents);
+  const floorApplied = incidenceCents > 0 && baseCents < floorCents;
+  if (floorApplied) baseCents = floorCents;
+
+  const amountCents = multiplyCents(baseCents, rate);
+
+  return {
+    rule,
+    regime: "pro-labore",
+    incidence: fromCents(incidenceCents),
+    base: fromCents(baseCents),
+    ceiling: fromCents(ceilingCents),
+    cappedByCeiling: incidenceCents > ceilingCents,
+    floorApplied,
+    floor: fromCents(floorCents),
+    brackets: [
+      {
+        label: "Contribuinte individual (pró-labore)",
+        from: 0,
+        upTo: ceiling,
+        rate,
+        portion: fromCents(baseCents),
+        amount: fromCents(amountCents),
+        used: baseCents > 0,
+      },
+    ],
+    total: fromCents(amountCents),
+    effectiveRate: baseCents > 0 ? amountCents / baseCents : 0,
+  };
+}
+
 
 /** Passos da memória de cálculo do INSS. */
 export function inssSteps(computation: InssComputation): CalculationStep[] {
