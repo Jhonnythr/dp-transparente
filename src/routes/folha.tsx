@@ -43,19 +43,21 @@ export const Route = createFileRoute("/folha")({
   component: PayrollPage,
 });
 
-/** Competência usada para selecionar as tabelas legais vigentes. */
-const REFERENCE_DATE = "2026-01-01";
-const REFERENCE_YEAR = 2026;
+/** Competência padrão (ano + mês) usada para selecionar as tabelas vigentes. */
+const DEFAULT_YEAR = 2026;
+const DEFAULT_MONTH = "01";
 
 const emptyInput: PayrollInput = {
   baseSalary: 0,
   dependents: 0,
   familyDependents: 0,
   monthlyHours: DEFAULT_MONTHLY_HOURS,
+  regime: "clt",
   earnings: [],
   discounts: [],
-  referenceDate: REFERENCE_DATE,
+  referenceDate: competencyToDate(DEFAULT_YEAR, DEFAULT_MONTH),
 };
+
 
 const ADVANCED_WARNING =
   "Alterar manualmente a incidência pode modificar o resultado do cálculo. Utilize esta opção somente quando tiver conhecimento da natureza da rubrica ou quando houver regra específica aplicável ao caso.";
