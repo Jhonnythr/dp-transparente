@@ -249,12 +249,12 @@ function PayrollPage() {
       }
       aside={
         <InfoCard title="Como este cálculo é feito">
-          As incidências de cada rubrica vêm da biblioteca do CalculaDP, com classificação baseada
-          na documentação oficial do eSocial. O INSS é progressivo, o IRRF usa a tabela mensal de
-          2026 com a redução da Lei 15.270/2025, o FGTS é encargo do empregador e o salário-família
-          usa a cota e o limite da competência.
+          {input.regime === "pro-labore"
+            ? `As tabelas legais são as vigentes em ${competencyLabel(year, month)}. O INSS do sócio é de 11% sobre a base limitada ao teto previdenciário da competência (com piso no salário de contribuição mínimo) e o IRRF usa a mesma tabela mensal da competência. Não há FGTS de empregado nem salário-família.`
+            : `As incidências de cada rubrica vêm da biblioteca do CalculaDP, com classificação baseada na documentação oficial do eSocial. As tabelas de INSS, IRRF, FGTS e salário-família são as vigentes em ${competencyLabel(year, month)}.`}
         </InfoCard>
       }
+
       result={
         result && result.ok ? (
           <ResultCard
