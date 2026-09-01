@@ -103,7 +103,10 @@ function PayrollPage() {
       form={
         <div className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">Dados do funcionário</h2>
+            <h2 className="text-base font-semibold">
+              {input.regime === "pro-labore" ? "Dados do sócio" : "Dados do funcionário"}
+            </h2>
+
             <div className="flex items-center gap-4">
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
                 Competência: {competencyLabel(year, month)}
