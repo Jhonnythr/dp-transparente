@@ -125,6 +125,18 @@ function PayrollPage() {
             </p>
           ) : null}
 
+          <PayrollContextFields
+            idPrefix="folha"
+            year={year}
+            month={month}
+            regime={input.regime ?? "clt"}
+            onYearChange={setYear}
+            onMonthChange={setMonth}
+            onRegimeChange={(regime) => update("regime", regime)}
+          />
+
+
+
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput
               id="salario-base"
