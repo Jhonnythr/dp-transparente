@@ -186,17 +186,20 @@ function PayrollPage() {
             ) : null}
           </div>
 
-          {/* Salário-família */}
-          <section className="space-y-3 rounded-lg border border-border p-4">
-            <h3 className="text-sm font-semibold">Salário-família</h3>
-            <NumberField
-              id="dependentes-salario-familia"
-              label="Dependentes para salário-família"
-              value={input.familyDependents ?? 0}
-              onChange={(value) => update("familyDependents", value)}
-              explanation="Quantidade independente dos dependentes de IRRF. O valor da cota e o limite de remuneração vêm da tabela legal da competência."
-            />
-          </section>
+          {/* Salário-família — apenas para empregado CLT. */}
+          {input.regime === "pro-labore" ? null : (
+            <section className="space-y-3 rounded-lg border border-border p-4">
+              <h3 className="text-sm font-semibold">Salário-família</h3>
+              <NumberField
+                id="dependentes-salario-familia"
+                label="Dependentes para salário-família"
+                value={input.familyDependents ?? 0}
+                onChange={(value) => update("familyDependents", value)}
+                explanation="Quantidade independente dos dependentes de IRRF. O valor da cota e o limite de remuneração vêm da tabela legal da competência."
+              />
+            </section>
+          )}
+
 
           <EarningsSection
             items={input.earnings}
