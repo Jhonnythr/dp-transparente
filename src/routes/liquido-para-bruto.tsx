@@ -58,7 +58,7 @@ const emptyInput: NetToGrossInput = {
   regime: "clt",
   earnings: [],
   discounts: [],
-  referenceDate: referenceDate,
+  referenceDate: competencyToDate(DEFAULT_YEAR, DEFAULT_MONTH),
 };
 
 const ADVANCED_WARNING =
