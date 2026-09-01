@@ -140,7 +140,7 @@ function PayrollPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput
               id="salario-base"
-              label="Salário base"
+              label={input.regime === "pro-labore" ? "Pró-labore bruto" : "Salário base"}
               value={input.baseSalary}
               onChange={(value) => update("baseSalary", value)}
               explanation="Salário contratual mensal, com incidência de INSS, IRRF e FGTS."
@@ -239,9 +239,9 @@ function PayrollPage() {
           </p>
 
           <FormActions
-            onCalculate={() => setResult(payrollCalculator.calculate(input, referenceDate))}
+            onCalculate={() => setResult(payrollCalculator.calculate({ ...input, referenceDate }, referenceDate))}
             onClear={() => {
-              setInput(emptyInput);
+              setInput({ ...emptyInput, regime: input.regime ?? "clt", referenceDate });
               setResult(null);
             }}
           />
