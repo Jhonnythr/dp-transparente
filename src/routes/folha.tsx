@@ -22,6 +22,11 @@ import { SelectField } from "@/components/form/SelectField";
 import { CalculatorLayout } from "@/components/layout/CalculatorLayout";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import {
+  PayrollContextFields,
+  competencyLabel,
+  competencyToDate,
+} from "@/components/payroll/PayrollContextFields";
 import { getCalculatorMeta } from "@/config/calculators";
 import { formatCurrency } from "@/lib/format";
 
@@ -68,6 +73,9 @@ function PayrollPage() {
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const [customHours, setCustomHours] = useState(false);
+  const [year, setYear] = useState(DEFAULT_YEAR);
+  const [month, setMonth] = useState<string>(DEFAULT_MONTH);
+  const referenceDate = competencyToDate(year, month);
 
   const grossPreview = useMemo(
     () => input.earnings.reduce((total, item) => total + (item.amount || 0), input.baseSalary || 0),
@@ -98,7 +106,7 @@ function PayrollPage() {
             <h2 className="text-base font-semibold">Dados do funcionário</h2>
             <div className="flex items-center gap-4">
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                Ano de referência: {REFERENCE_YEAR}
+                Competência: {competencyLabel(year, month)}
               </span>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Settings2 className="size-4" />
@@ -177,7 +185,7 @@ function PayrollPage() {
 
           <EarningsSection
             items={input.earnings}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
@@ -193,7 +201,7 @@ function PayrollPage() {
 
           <DiscountsSection
             items={input.discounts}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, discounts: [...current.discounts, item] }))
@@ -213,7 +221,7 @@ function PayrollPage() {
           </p>
 
           <FormActions
-            onCalculate={() => setResult(payrollCalculator.calculate(input, REFERENCE_DATE))}
+            onCalculate={() => setResult(payrollCalculator.calculate(input, referenceDate))}
             onClear={() => {
               setInput(emptyInput);
               setResult(null);
