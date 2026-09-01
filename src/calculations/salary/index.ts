@@ -469,6 +469,8 @@ export const netToGrossCalculator: Calculator<NetToGrossInput> = {
             ? { familyDependents: input.familyDependents }
             : {}),
           ...(input.monthlyHours !== undefined ? { monthlyHours: input.monthlyHours } : {}),
+          regime: input.regime ?? DEFAULT_REGIME,
+
           earnings: input.earnings,
           discounts: input.discounts,
           referenceDate: reference,

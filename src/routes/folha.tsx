@@ -22,6 +22,11 @@ import { SelectField } from "@/components/form/SelectField";
 import { CalculatorLayout } from "@/components/layout/CalculatorLayout";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
+import {
+  PayrollContextFields,
+  competencyLabel,
+  competencyToDate,
+} from "@/components/payroll/PayrollContextFields";
 import { getCalculatorMeta } from "@/config/calculators";
 import { formatCurrency } from "@/lib/format";
 
@@ -43,19 +48,21 @@ export const Route = createFileRoute("/folha")({
   component: PayrollPage,
 });
 
-/** Competência usada para selecionar as tabelas legais vigentes. */
-const REFERENCE_DATE = "2026-01-01";
-const REFERENCE_YEAR = 2026;
+/** Competência padrão (ano + mês) usada para selecionar as tabelas vigentes. */
+const DEFAULT_YEAR = 2026;
+const DEFAULT_MONTH = "01";
 
 const emptyInput: PayrollInput = {
   baseSalary: 0,
   dependents: 0,
   familyDependents: 0,
   monthlyHours: DEFAULT_MONTHLY_HOURS,
+  regime: "clt",
   earnings: [],
   discounts: [],
-  referenceDate: REFERENCE_DATE,
+  referenceDate: competencyToDate(DEFAULT_YEAR, DEFAULT_MONTH),
 };
+
 
 const ADVANCED_WARNING =
   "Alterar manualmente a incidência pode modificar o resultado do cálculo. Utilize esta opção somente quando tiver conhecimento da natureza da rubrica ou quando houver regra específica aplicável ao caso.";
@@ -66,6 +73,9 @@ function PayrollPage() {
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const [customHours, setCustomHours] = useState(false);
+  const [year, setYear] = useState(DEFAULT_YEAR);
+  const [month, setMonth] = useState<string>(DEFAULT_MONTH);
+  const referenceDate = competencyToDate(year, month);
 
   const grossPreview = useMemo(
     () => input.earnings.reduce((total, item) => total + (item.amount || 0), input.baseSalary || 0),
@@ -93,10 +103,13 @@ function PayrollPage() {
       form={
         <div className="space-y-6 rounded-xl border border-border bg-card p-5 shadow-card sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-base font-semibold">Dados do funcionário</h2>
+            <h2 className="text-base font-semibold">
+              {input.regime === "pro-labore" ? "Dados do sócio" : "Dados do funcionário"}
+            </h2>
+
             <div className="flex items-center gap-4">
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                Ano de referência: {REFERENCE_YEAR}
+                Competência: {competencyLabel(year, month)}
               </span>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Settings2 className="size-4" />
@@ -112,10 +125,22 @@ function PayrollPage() {
             </p>
           ) : null}
 
+          <PayrollContextFields
+            idPrefix="folha"
+            year={year}
+            month={month}
+            regime={input.regime ?? "clt"}
+            onYearChange={setYear}
+            onMonthChange={setMonth}
+            onRegimeChange={(regime) => update("regime", regime)}
+          />
+
+
+
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput
               id="salario-base"
-              label="Salário base"
+              label={input.regime === "pro-labore" ? "Pró-labore bruto" : "Salário base"}
               value={input.baseSalary}
               onChange={(value) => update("baseSalary", value)}
               explanation="Salário contratual mensal, com incidência de INSS, IRRF e FGTS."
@@ -161,21 +186,24 @@ function PayrollPage() {
             ) : null}
           </div>
 
-          {/* Salário-família */}
-          <section className="space-y-3 rounded-lg border border-border p-4">
-            <h3 className="text-sm font-semibold">Salário-família</h3>
-            <NumberField
-              id="dependentes-salario-familia"
-              label="Dependentes para salário-família"
-              value={input.familyDependents ?? 0}
-              onChange={(value) => update("familyDependents", value)}
-              explanation="Quantidade independente dos dependentes de IRRF. O valor da cota e o limite de remuneração vêm da tabela legal da competência."
-            />
-          </section>
+          {/* Salário-família — apenas para empregado CLT. */}
+          {input.regime === "pro-labore" ? null : (
+            <section className="space-y-3 rounded-lg border border-border p-4">
+              <h3 className="text-sm font-semibold">Salário-família</h3>
+              <NumberField
+                id="dependentes-salario-familia"
+                label="Dependentes para salário-família"
+                value={input.familyDependents ?? 0}
+                onChange={(value) => update("familyDependents", value)}
+                explanation="Quantidade independente dos dependentes de IRRF. O valor da cota e o limite de remuneração vêm da tabela legal da competência."
+              />
+            </section>
+          )}
+
 
           <EarningsSection
             items={input.earnings}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
@@ -191,7 +219,7 @@ function PayrollPage() {
 
           <DiscountsSection
             items={input.discounts}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, discounts: [...current.discounts, item] }))
@@ -211,9 +239,9 @@ function PayrollPage() {
           </p>
 
           <FormActions
-            onCalculate={() => setResult(payrollCalculator.calculate(input, REFERENCE_DATE))}
+            onCalculate={() => setResult(payrollCalculator.calculate({ ...input, referenceDate }, referenceDate))}
             onClear={() => {
-              setInput(emptyInput);
+              setInput({ ...emptyInput, regime: input.regime ?? "clt", referenceDate });
               setResult(null);
             }}
           />
@@ -221,12 +249,12 @@ function PayrollPage() {
       }
       aside={
         <InfoCard title="Como este cálculo é feito">
-          As incidências de cada rubrica vêm da biblioteca do CalculaDP, com classificação baseada
-          na documentação oficial do eSocial. O INSS é progressivo, o IRRF usa a tabela mensal de
-          2026 com a redução da Lei 15.270/2025, o FGTS é encargo do empregador e o salário-família
-          usa a cota e o limite da competência.
+          {input.regime === "pro-labore"
+            ? `As tabelas legais são as vigentes em ${competencyLabel(year, month)}. O INSS do sócio é de 11% sobre a base limitada ao teto previdenciário da competência (com piso no salário de contribuição mínimo) e o IRRF usa a mesma tabela mensal da competência. Não há FGTS de empregado nem salário-família.`
+            : `As incidências de cada rubrica vêm da biblioteca do CalculaDP, com classificação baseada na documentação oficial do eSocial. As tabelas de INSS, IRRF, FGTS e salário-família são as vigentes em ${competencyLabel(year, month)}.`}
         </InfoCard>
       }
+
       result={
         result && result.ok ? (
           <ResultCard

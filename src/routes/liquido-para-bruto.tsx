@@ -21,6 +21,11 @@ import { SelectField } from "@/components/form/SelectField";
 import { CalculatorLayout } from "@/components/layout/CalculatorLayout";
 import { DiscountsSection, EarningsSection } from "@/components/payroll/RubricSections";
 import { Switch } from "@/components/ui/switch";
+import {
+  PayrollContextFields,
+  competencyLabel,
+  competencyToDate,
+} from "@/components/payroll/PayrollContextFields";
 import { getCalculatorMeta } from "@/config/calculators";
 
 const title = "Salário líquido para bruto: cálculo reverso 2026 | CalculaDP";
@@ -41,18 +46,19 @@ export const Route = createFileRoute("/liquido-para-bruto")({
   component: NetToGrossPage,
 });
 
-/** Competência usada para selecionar as tabelas legais vigentes (mesma da folha). */
-const REFERENCE_DATE = "2026-01-01";
-const REFERENCE_YEAR = 2026;
+/** Competência padrão (ano + mês), igual à da folha. */
+const DEFAULT_YEAR = 2026;
+const DEFAULT_MONTH = "01";
 
 const emptyInput: NetToGrossInput = {
   netSalary: 0,
   dependents: 0,
   familyDependents: 0,
   monthlyHours: DEFAULT_MONTHLY_HOURS,
+  regime: "clt",
   earnings: [],
   discounts: [],
-  referenceDate: REFERENCE_DATE,
+  referenceDate: competencyToDate(DEFAULT_YEAR, DEFAULT_MONTH),
 };
 
 const ADVANCED_WARNING =
@@ -64,6 +70,9 @@ function NetToGrossPage() {
   const [result, setResult] = useState<CalculationResult | null>(null);
   const [advanced, setAdvanced] = useState(false);
   const [customHours, setCustomHours] = useState(false);
+  const [year, setYear] = useState(DEFAULT_YEAR);
+  const [month, setMonth] = useState<string>(DEFAULT_MONTH);
+  const referenceDate = competencyToDate(year, month);
 
   const update = <Key extends keyof NetToGrossInput>(key: Key, value: NetToGrossInput[Key]) =>
     setInput((current) => ({ ...current, [key]: value }));
@@ -77,7 +86,7 @@ function NetToGrossPage() {
             <h2 className="text-base font-semibold">Salário líquido desejado</h2>
             <div className="flex items-center gap-4">
               <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-                Ano de referência: {REFERENCE_YEAR}
+                Competência: {competencyLabel(year, month)}
               </span>
               <label className="flex items-center gap-2 text-xs text-muted-foreground">
                 <Settings2 className="size-4" />
@@ -92,6 +101,16 @@ function NetToGrossPage() {
               {ADVANCED_WARNING}
             </p>
           ) : null}
+
+          <PayrollContextFields
+            idPrefix="reverso"
+            year={year}
+            month={month}
+            regime={input.regime ?? "clt"}
+            onYearChange={setYear}
+            onMonthChange={setMonth}
+            onRegimeChange={(regime) => update("regime", regime)}
+          />
 
           <div className="grid gap-4 sm:grid-cols-2">
             <MoneyInput
@@ -141,6 +160,7 @@ function NetToGrossPage() {
             ) : null}
           </div>
 
+          {input.regime === "pro-labore" ? null : (
           <section className="space-y-3 rounded-lg border border-border p-4">
             <h3 className="text-sm font-semibold">Salário-família</h3>
             <NumberField
@@ -151,10 +171,11 @@ function NetToGrossPage() {
               explanation="Quantidade independente dos dependentes de IRRF. A cota e o limite vêm da tabela legal da competência."
             />
           </section>
+          )}
 
           <EarningsSection
             items={input.earnings}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
@@ -177,7 +198,7 @@ function NetToGrossPage() {
 
           <DiscountsSection
             items={input.discounts}
-            referenceDate={REFERENCE_DATE}
+            referenceDate={referenceDate}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, discounts: [...current.discounts, item] }))
@@ -199,12 +220,14 @@ function NetToGrossPage() {
           />
 
           <FormActions
-            onCalculate={() => setResult(netToGrossCalculator.calculate(input, REFERENCE_DATE))}
+            onCalculate={() => setResult(netToGrossCalculator.calculate({ ...input, referenceDate }, referenceDate))}
             onClear={() => {
-              setInput(emptyInput);
+              setInput({ ...emptyInput, regime: input.regime ?? "clt", referenceDate });
               setResult(null);
             }}
-            calculateLabel="Calcular salário bruto"
+            calculateLabel={
+              input.regime === "pro-labore" ? "Calcular pró-labore bruto" : "Calcular salário bruto"
+            }
           />
         </div>
       }
