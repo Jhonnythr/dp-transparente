@@ -303,7 +303,68 @@ export const earningRubrics: RubricDefinition[] = [
     ...esocial("1806 — Ajuda de custo (sem natureza salarial)"),
     ...VIGENCIA,
   },
+  {
+    id: "ferias-gozadas",
+    name: "Férias gozadas",
+    description: "Remuneração dos dias de férias efetivamente usufruídos.",
+    kind: "earning",
+    category: "salarial",
+    synonyms: ["ferias", "ferias gozadas", "remuneracao de ferias"],
+    incidence: FULL,
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "A remuneração das férias gozadas integra o salário de contribuição e a base do FGTS, e é tributada pelo IRRF no mês do pagamento, separadamente dos demais rendimentos do mês.",
+    ...esocial("1200 — Férias"),
+    ...VIGENCIA,
+  },
+  {
+    id: "terco-ferias",
+    name: "1/3 constitucional de férias",
+    description: "Terço constitucional sobre a remuneração das férias gozadas (art. 7º, XVII, CF).",
+    kind: "earning",
+    category: "salarial",
+    synonyms: ["terco", "um terco", "1/3", "terco constitucional"],
+    incidence: FULL,
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "O terço constitucional das férias gozadas compõe a base de INSS e de FGTS e é tributado pelo IRRF junto com as férias, no mês do pagamento.",
+    ...esocial("1201 — Férias — adicional de 1/3"),
+    ...VIGENCIA,
+  },
+  {
+    id: "abono-pecuniario",
+    name: "Abono pecuniário de férias",
+    description: "Conversão em dinheiro de até 1/3 do período de férias (art. 143 da CLT).",
+    kind: "earning",
+    category: "outros",
+    synonyms: ["abono pecuniario", "venda de ferias", "converter ferias"],
+    incidence: NONE,
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "O abono pecuniário de férias tem natureza indenizatória: não integra o salário de contribuição do INSS nem a base do FGTS e é isento de imposto de renda (art. 11 da IN RFB 1.500/2014).",
+    ...esocial("1250 — Férias — abono pecuniário"),
+    ...VIGENCIA,
+  },
+  {
+    id: "terco-abono-pecuniario",
+    name: "1/3 sobre abono pecuniário",
+    description: "Terço constitucional incidente sobre o abono pecuniário de férias.",
+    kind: "earning",
+    category: "outros",
+    synonyms: ["terco abono", "1/3 abono"],
+    incidence: NONE,
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "O terço sobre o abono pecuniário segue a natureza indenizatória do próprio abono: sem INSS, sem FGTS e isento de imposto de renda.",
+    ...esocial("1251 — Férias — abono pecuniário: adicional de 1/3"),
+    ...VIGENCIA,
+  },
 ];
+
 
 /** Rubricas de desconto. */
 export const discountRubrics: RubricDefinition[] = [
