@@ -309,11 +309,16 @@ export const vacationCalculator: Calculator<VacationInput> = {
         : []),
       {
         label: "Base de férias",
-        expression: averagesCents
-          ? `${formatCurrency(fromCents(baseSalaryCents))} + ${formatCurrency(fromCents(averagesCents))}`
-          : undefined,
+        ...(averagesCents
+          ? {
+              expression: `${formatCurrency(fromCents(baseSalaryCents))} + ${formatCurrency(
+                fromCents(averagesCents),
+              )}`,
+            }
+          : {}),
         value: fromCents(vacationBaseCents),
       },
+
       {
         label: proportional ? "Avos de férias" : "Dias de férias",
         expression: proportional ? `${months}/12` : `${vacationDays} dia(s)`,
