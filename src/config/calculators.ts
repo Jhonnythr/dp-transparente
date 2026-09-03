@@ -37,11 +37,13 @@ export const calculators: CalculatorMeta[] = [
     id: "ferias",
     title: "Férias",
     shortTitle: "Férias",
-    description: "Calcule férias e 1/3 constitucional.",
+    description:
+      "Calcule férias, 1/3 constitucional, abono pecuniário, descontos e férias líquidas.",
     path: "/ferias",
     category: "Benefícios trabalhistas",
-    status: "coming-soon",
+    status: "available",
   },
+
   {
     id: "decimo-terceiro",
     title: "13º salário",
