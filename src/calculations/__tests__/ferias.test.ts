@@ -136,8 +136,9 @@ describe("Férias — competências históricas", () => {
     const mai2025 = calc({ baseSalary: 3000 }, "2025-05-15");
     const jan2026 = calc({ baseSalary: 3000 }, "2026-01-15");
 
-    expect(jan2024.appliedRules.map((rule) => rule.ruleId)).toContain("inss-2024");
-    expect(mai2025.appliedRules.map((rule) => rule.ruleId)).toContain("inss-2025");
+    expect(jan2024.appliedRules.map((rule) => rule.ruleId)).toContain("inss-empregado-2024");
+    expect(mai2025.appliedRules.map((rule) => rule.ruleId)).toContain("inss-empregado-2025");
+
     expect(jan2026.appliedRules.some((rule) => rule.ruleId.includes("2026"))).toBe(true);
 
     // Mudanças de IRRF dentro do ano alteram a tabela aplicada.
