@@ -61,7 +61,7 @@ export const calculators: CalculatorMeta[] = [
       "Veja quanto um funcionário representa de custo mensal e anual para a empresa.",
     path: "/custo-funcionario",
     category: "Empresa",
-    status: "coming-soon",
+    status: "available",
   },
   {
     id: "rescisao",
