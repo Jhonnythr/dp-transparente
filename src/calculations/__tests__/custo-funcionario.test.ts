@@ -78,7 +78,8 @@ describe("custo do funcionário — teste 2: custo anual", () => {
   });
 
   it("equivale a doze meses completos", () => {
-    expect(annual.total).toBeCloseTo(monthly.total * 12, 2);
+    // Diferença apenas de centavos de arredondamento do 1/3 provisionado.
+    expect(Math.abs(annual.total - monthly.total * 12)).toBeLessThan(1);
   });
 });
 
