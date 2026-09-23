@@ -169,3 +169,85 @@
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
 }
+
+/* Relatório de impressão / salvar em PDF (Ctrl+P) */
+@media print {
+  header,
+  footer {
+    display: none !important;
+  }
+
+  .print-report {
+    color: #1a2433;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    line-height: 1.5;
+  }
+
+  .print-report > header {
+    display: block !important;
+    border-bottom: 2px solid #1a2433;
+    padding-bottom: 8px;
+    margin-bottom: 16px;
+  }
+
+  .print-report > header h1 {
+    font-family: var(--font-display);
+    font-size: 20px;
+    margin: 0;
+  }
+
+  .print-report > header p {
+    margin: 2px 0 0;
+    color: #5a6678;
+    font-size: 11px;
+  }
+
+  .print-report .print-section {
+    margin-bottom: 16px;
+    break-inside: avoid;
+  }
+
+  .print-report .print-section h2 {
+    font-family: var(--font-display);
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #40506b;
+    border-bottom: 1px solid #d5dbe6;
+    padding-bottom: 4px;
+    margin: 0 0 6px;
+  }
+
+  .print-report table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .print-report td {
+    padding: 4px 0;
+    border-bottom: 1px solid #edf0f5;
+    vertical-align: top;
+  }
+
+  .print-report td.num {
+    text-align: right;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .print-report tr.emphasis td {
+    font-weight: 700;
+    border-top: 1px solid #b9c2d4;
+  }
+
+  .print-report > footer {
+    display: block !important;
+    margin-top: 20px;
+    border-top: 1px solid #d5dbe6;
+    padding-top: 8px;
+    color: #5a6678;
+    font-size: 10px;
+  }
+}
