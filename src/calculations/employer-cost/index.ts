@@ -298,6 +298,7 @@ export interface EmployerCostComputation {
   benefitsMonthly: number;
   employeeInss: number;
   employeeIrrf: number;
+  employeeNet: number;
   salarioFamilia: number;
   salarioFamiliaReason: string;
   appliedRules: AppliedRuleReference[];
@@ -602,6 +603,13 @@ export function employerCostValues(computation: EmployerCostComputation): Calcul
       label: "Salário-família / benefício pago",
       value: computation.salarioFamilia,
       hint: computation.salarioFamiliaReason,
+    },
+    {
+      key: "descontos.liquido",
+      label: "Líquido estimado do funcionário",
+      value: computation.employeeNet,
+      emphasis: true,
+      hint: "Salário bruto − INSS − IRRF + salário-família. É o que o funcionário recebe.",
     },
   ];
 }
