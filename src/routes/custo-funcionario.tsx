@@ -93,6 +93,34 @@ function valuesWithPrefix(values: CalculationValue[], prefix: string): Calculati
   return values.filter((value) => value.key.startsWith(`${prefix}.`));
 }
 
+function printValue(value: CalculationValue): string {
+  if (value.kind === "percent") return formatPercent(value.value);
+  if (value.kind === "number") return formatDecimal(value.value);
+  return formatCurrency(value.value);
+}
+
+function PrintSection({ title, values }: { title: string; values: CalculationValue[] }) {
+  if (!values.length) return null;
+  return (
+    <section className="print-section">
+      <h2>{title}</h2>
+      <table>
+        <tbody>
+          {values.map((value) => (
+            <tr key={value.key} className={value.emphasis ? "emphasis" : undefined}>
+              <td>{value.label}</td>
+              <td className="num">
+                {value.sign === "negative" ? "− " : ""}
+                {printValue(value)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+}
+
 function EmployerCostPage() {
   const meta = getCalculatorMeta("custo-funcionario")!;
 
