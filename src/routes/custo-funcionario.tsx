@@ -205,7 +205,16 @@ function EmployerCostPage() {
 
   const values = result && result.ok ? result.values : [];
 
+  const regimeLabel =
+    REGIME_OPTIONS.find((each) => each.value === taxRegime)?.label ?? taxRegime;
+  const anexoLabel =
+    taxRegime === "simples"
+      ? (ANEXO_OPTIONS.find((each) => each.value === simplesAnexo)?.label ?? simplesAnexo)
+      : null;
+
   return (
+    <>
+    <div className="print:hidden">
     <CalculatorLayout
       calculator={meta}
       form={
