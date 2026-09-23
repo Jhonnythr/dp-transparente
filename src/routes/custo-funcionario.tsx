@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { FileDown } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import {
@@ -33,7 +34,9 @@ import {
   competencyToDate,
 } from "@/components/payroll/PayrollContextFields";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { getCalculatorMeta } from "@/config/calculators";
+import { formatCurrency, formatDecimal, formatPercent } from "@/lib/format";
 
 const title = "Custo do funcionário para a empresa: mensal e anual | CalculaDP";
 const description =
