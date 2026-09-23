@@ -478,6 +478,12 @@ function EmployerCostPage() {
       result={
         result && result.ok ? (
           <div className="space-y-6">
+            <div className="flex justify-end">
+              <Button type="button" variant="outline" onClick={() => window.print()}>
+                <FileDown className="size-4" />
+                Salvar em PDF
+              </Button>
+            </div>
             <ResultCard
               title="Resumo do custo"
               values={valuesWithPrefix(values, "resumo")}
@@ -519,5 +525,73 @@ function EmployerCostPage() {
         ) : undefined
       }
     />
+    </div>
+
+    {result && result.ok ? (
+      <div className="print-report hidden print:block">
+        <header>
+          <h1>Custo do funcionário para a empresa</h1>
+          <p>CalculaDP — estimativa de custo trabalhista</p>
+        </header>
+
+        <section className="print-section">
+          <h2>Dados informados</h2>
+          <table>
+            <tbody>
+              <tr>
+                <td>Salário bruto mensal</td>
+                <td className="num">{formatCurrency(grossSalary)}</td>
+              </tr>
+              <tr>
+                <td>Competência</td>
+                <td className="num">{competencyLabel(year, month)}</td>
+              </tr>
+              <tr>
+                <td>Regime tributário</td>
+                <td className="num">
+                  {regimeLabel}
+                  {anexoLabel ? ` — ${anexoLabel}` : ""}
+                </td>
+              </tr>
+              <tr>
+                <td>CPP patronal</td>
+                <td className="num">
+                  {cppApplies ? formatPercent(cppPercent / 100) : "Não devida fora do DAS"}
+                </td>
+              </tr>
+              <tr>
+                <td>RAT</td>
+                <td className="num">{formatPercent(ratPercent / 100)}</td>
+              </tr>
+              <tr>
+                <td>Terceiros / outras entidades</td>
+                <td className="num">{formatPercent(terceirosPercent / 100)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
+        <PrintSection title="Resumo do custo" values={valuesWithPrefix(values, "resumo")} />
+        <PrintSection title="Custo mensal" values={valuesWithPrefix(values, "mensal")} />
+        <PrintSection title="Custo anual" values={valuesWithPrefix(values, "anual")} />
+        {periodMode !== "monthly" ? (
+          <PrintSection title="Custo do período" values={valuesWithPrefix(values, "periodo")} />
+        ) : null}
+        <PrintSection
+          title="Descontos do funcionário (não são custo da empresa)"
+          values={valuesWithPrefix(values, "descontos")}
+        />
+
+        <footer>
+          <p>
+            Estimativa de custo trabalhista — não é folha oficial nem guia de recolhimento.
+            O custo real pode variar conforme regime tributário, atividade, convenção coletiva
+            e particularidades da empresa.
+          </p>
+          <p>Gerado pelo CalculaDP em {new Date().toLocaleDateString("pt-BR")}.</p>
+        </footer>
+      </div>
+    ) : null}
+    </>
   );
 }
