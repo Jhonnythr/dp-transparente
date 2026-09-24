@@ -363,6 +363,36 @@ export const earningRubrics: RubricDefinition[] = [
     ...esocial("1251 — Férias — abono pecuniário: adicional de 1/3"),
     ...VIGENCIA,
   },
+  {
+    id: "adiantamento-13",
+    name: "Adiantamento do 13º salário (1ª parcela)",
+    description: "Primeira parcela do 13º, paga entre fevereiro e 30 de novembro (Lei 4.749/1965).",
+    kind: "earning",
+    category: "outros",
+    synonyms: ["primeira parcela", "1a parcela 13", "adiantamento decimo terceiro"],
+    incidence: { inss: false, irrf: false, fgts: true },
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "O FGTS incide sobre o adiantamento na competência em que ele é pago. INSS e IRRF não são retidos no adiantamento: são apurados sobre o valor total do 13º na folha de dezembro.",
+    ...esocial("5504 — 13º salário — adiantamento"),
+    ...VIGENCIA,
+  },
+  {
+    id: "decimo-terceiro",
+    name: "13º salário",
+    description: "Gratificação natalina: 1/12 da remuneração de dezembro por mês trabalhado (Lei 4.090/1962).",
+    kind: "earning",
+    category: "salarial",
+    synonyms: ["13", "decimo terceiro", "gratificacao natalina", "segunda parcela"],
+    incidence: FULL,
+    automatic: false,
+    computation: "manual",
+    incidenceNote:
+      "O INSS e o IRRF incidem sobre o valor total do 13º, calculados separadamente da remuneração mensal (tributação exclusiva do IRRF). O FGTS incide sobre o saldo pago na 2ª parcela.",
+    ...esocial("5001 — 13º salário"),
+    ...VIGENCIA,
+  },
 ];
 
 
