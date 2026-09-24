@@ -14,6 +14,11 @@ export interface IrrfInput {
   dependents: number;
   /** Outras deduções legais (pensão alimentícia, previdência privada...). */
   otherLegalDeductions?: number;
+  /**
+   * Permite o desconto simplificado (padrão: true). O 13º salário, por ter
+   * tributação exclusiva, usa apenas as deduções legais.
+   */
+  allowSimplified?: boolean;
   referenceDate?: string;
 }
 
@@ -70,7 +75,7 @@ export function computeIrrf(
   const simplifiedCents = toCents(simplifiedDiscount);
 
   // A opção mais vantajosa é a que produz a menor base de cálculo.
-  const useSimplified = simplifiedCents > legalTotalCents;
+  const useSimplified = input.allowSimplified !== false && simplifiedCents > legalTotalCents;
   const deductionCents = useSimplified ? simplifiedCents : legalTotalCents;
   const baseCents = Math.max(0, earningsCents - deductionCents);
 
