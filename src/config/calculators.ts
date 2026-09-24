@@ -48,10 +48,10 @@ export const calculators: CalculatorMeta[] = [
     id: "decimo-terceiro",
     title: "13º salário",
     shortTitle: "13º salário",
-    description: "Calcule o décimo terceiro salário.",
+    description: "Calcule 13º integral ou proporcional, 1ª e 2ª parcelas, INSS, IRRF e o líquido total.",
     path: "/decimo-terceiro",
     category: "Benefícios trabalhistas",
-    status: "coming-soon",
+    status: "available",
   },
   {
     id: "custo-funcionario",
