@@ -174,7 +174,42 @@ export const vacationCalculator: Calculator<VacationInput> = {
     );
 
     // ---------- INSS / IRRF / FGTS (motores existentes) ----------
-    const inss = computeInss(fromCents(inssBaseCents), reference);
+    // Férias que atravessam dois meses: o INSS é apurado por competência,
+    // proporcional aos dias de férias em cada mês.
+    let inssParts: { label: string; days: number; computation: NonNullable<ReturnType<typeof computeInss>> }[] = [];
+    let splitDays: [number, number] | null = null;
+    if (input.startDate && !proportional && weekdayOf(input.startDate) !== null) {
+      const [y, m, d] = input.startDate.split("-").map(Number) as [number, number, number];
+      const monthDays = new Date(Date.UTC(y, m, 0)).getUTCDate();
+      const firstDays = Math.min(vacationDays, monthDays - d + 1);
+      if (firstDays < vacationDays) splitDays = [firstDays, vacationDays - firstDays];
+      if (splitDays) {
+        const firstCents = Math.round((inssBaseCents * splitDays[0]) / vacationDays);
+        const secondCents = inssBaseCents - firstCents;
+        const ny = m === 12 ? y + 1 : y;
+        const nm = m === 12 ? 1 : m + 1;
+        const nextRef = `${ny}-${String(nm).padStart(2, "0")}-01`;
+        const monthName = (mm: number, yy: number) => `${String(mm).padStart(2, "0")}/${yy}`;
+        const a = computeInss(fromCents(firstCents), reference);
+        const b = computeInss(fromCents(secondCents), nextRef);
+        if (a && b) {
+          inssParts = [
+            { label: `Competência ${monthName(m, y)} — ${splitDays[0]} dia(s)`, days: splitDays[0], computation: a },
+            { label: `Competência ${monthName(nm, ny)} — ${splitDays[1]} dia(s)`, days: splitDays[1], computation: b },
+          ];
+        }
+      }
+    }
+    const singleInss = computeInss(fromCents(inssBaseCents), reference);
+    const inss =
+      inssParts.length === 2 && singleInss
+        ? {
+            ...singleInss,
+            base: fromCents(sumCents(inssParts.map((p) => toCents(p.computation.base)))),
+            total: fromCents(sumCents(inssParts.map((p) => toCents(p.computation.total)))),
+            cappedByCeiling: inssParts.some((p) => p.computation.cappedByCeiling),
+          }
+        : singleInss;
     const fgts = computeFgts(fromCents(fgtsBaseCents), reference);
     if (!inss || !fgts) {
       return {
@@ -228,6 +263,11 @@ export const vacationCalculator: Calculator<VacationInput> = {
             .join("/")} (art. 145 da CLT).`,
         );
       }
+    }
+    if (splitDays) {
+      warnings.push(
+        `As férias atravessam dois meses: o INSS foi calculado em duas partes (${splitDays[0]} e ${splitDays[1]} dias), uma em cada competência. O IRRF incide sobre o total no mês do pagamento.`,
+      );
     }
     if (inss.cappedByCeiling) {
       warnings.push("A base do INSS foi limitada ao teto previdenciário vigente.");
@@ -363,7 +403,18 @@ export const vacationCalculator: Calculator<VacationInput> = {
           } · FGTS: ${item.fgts ? "sim" : "não"}`,
         })),
       },
-      { label: "INSS", children: inssSteps(inss) },
+      inssParts.length === 2
+        ? {
+            label: "INSS (férias divididas entre duas competências)",
+            value: inss.total,
+            note: "A base de INSS (férias + 1/3) foi dividida proporcionalmente aos dias de férias em cada mês, e cada parte foi calculada com a tabela da sua competência.",
+            children: inssParts.map((part) => ({
+              label: part.label,
+              value: part.computation.total,
+              children: inssSteps(part.computation),
+            })),
+          }
+        : { label: "INSS", children: inssSteps(inss) },
       {
         label: "IRRF das férias",
         note: "Férias e 1/3 são tributados no mês do pagamento, separadamente dos demais rendimentos do mês.",

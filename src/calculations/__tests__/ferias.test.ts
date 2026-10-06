@@ -196,3 +196,19 @@ describe("Férias — validações", () => {
     expect(sunday.warnings?.some((w) => w.includes("2 dias antes"))).toBe(true);
   });
 });
+
+describe("Férias atravessando dois meses", () => {
+  it("divide o INSS em 19 + 11 dias (início 13/10/2026)", () => {
+    const ref = "2026-10-01";
+    const result = calc(
+      { baseSalary: 2957.64, averages: 1830.81, startDate: "2026-10-13" },
+      ref,
+    );
+    const base = 4788.45 + 1596.15;
+    const first = Math.round((base * 100 * 19) / 30) / 100;
+    const expected =
+      computeInss(first, ref)!.total + computeInss(Number((base - first).toFixed(2)), "2026-11-01")!.total;
+    expect(valueOf(result, "inss")).toBeCloseTo(expected, 2);
+    expect(valueOf(result, "inss")!).toBeLessThan(695.37);
+  });
+});
