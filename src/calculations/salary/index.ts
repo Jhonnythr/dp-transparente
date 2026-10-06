@@ -1,3 +1,4 @@
+import { computeHourlyAmount, isHourlyRubric } from "../rubricas/hourly";
 import { formatCurrency } from "@/lib/format";
 import { fromCents, sumCents, toCents } from "@/lib/money";
 
@@ -26,6 +27,8 @@ export interface EarningItem {
   rubricId?: string;
   /** Incidências ajustadas manualmente no modo avançado. */
   overridden?: boolean;
+  /** Quantidade de horas (HH:MM) para rubricas calculadas por hora. */
+  hours?: string;
 }
 
 /** Desconto configurável pelo usuário. */
@@ -91,7 +94,18 @@ export function allEarnings(input: PayrollInput): EarningItem[] {
       fgts: true,
       rubricId: BASE_SALARY_EARNING_ID,
     },
-    ...input.earnings,
+    ...input.earnings.map((item) => {
+      if (!isHourlyRubric(item.rubricId) || item.hours === undefined) return item;
+      const amount = computeHourlyAmount(
+        item.rubricId!,
+        item.hours,
+        input.baseSalary,
+        input.monthlyHours ?? DEFAULT_MONTHLY_HOURS,
+      );
+      return amount === null
+        ? { ...item, amount: 0 }
+        : { ...item, amount, description: `${item.description} (${item.hours} h)` };
+    }),
   ];
 }
 

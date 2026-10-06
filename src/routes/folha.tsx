@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import {
   DEFAULT_MONTHLY_HOURS,
+  allEarnings,
   payrollCalculator,
   type DiscountItem,
   type EarningItem,
@@ -78,7 +79,7 @@ function PayrollPage() {
   const referenceDate = competencyToDate(year, month);
 
   const grossPreview = useMemo(
-    () => input.earnings.reduce((total, item) => total + (item.amount || 0), input.baseSalary || 0),
+    () => allEarnings(input).reduce((total, item) => total + (item.amount || 0), 0),
     [input],
   );
 
@@ -204,6 +205,8 @@ function PayrollPage() {
           <EarningsSection
             items={input.earnings}
             referenceDate={referenceDate}
+            baseSalary={input.baseSalary}
+            monthlyHours={input.monthlyHours ?? DEFAULT_MONTHLY_HOURS}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
