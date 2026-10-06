@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { formatCurrency } from "@/lib/format";
+import { DEFAULT_MONTHLY_HOURS } from "@/calculations/salary";
+import { HOURLY_RUBRIC_FACTORS, computeHourlyAmount, isHourlyRubric } from "@/calculations/rubricas/hourly";
 
 export function newRubricId() {
   return Math.random().toString(36).slice(2, 9);
@@ -26,6 +28,7 @@ export function earningFromRubric(rubric: RubricDefinition): EarningItem {
     irrf: rubric.incidence.irrf,
     fgts: rubric.incidence.fgts,
     rubricId: rubric.id,
+    ...(isHourlyRubric(rubric.id) ? { hours: "" } : {}),
   };
 }
 
@@ -137,6 +140,8 @@ export function EarningsSection({
   items,
   referenceDate,
   advanced,
+  baseSalary = 0,
+  monthlyHours = DEFAULT_MONTHLY_HOURS,
   onAdd,
   onUpdate,
   onRemove,
@@ -144,6 +149,8 @@ export function EarningsSection({
   items: EarningItem[];
   referenceDate: string;
   advanced: boolean;
+  baseSalary?: number;
+  monthlyHours?: number;
   onAdd: (item: EarningItem) => void;
   onUpdate: (id: string, patch: Partial<EarningItem>) => void;
   onRemove: (id: string) => void;
@@ -172,12 +179,16 @@ export function EarningsSection({
           {items.map((item) => {
             const rubric = item.rubricId ? findRubric(item.rubricId) : null;
             const isOpen = expanded.includes(item.id);
+            const hourly = isHourlyRubric(item.rubricId) && item.hours !== undefined;
+            const hourlyAmount = hourly
+              ? (computeHourlyAmount(item.rubricId!, item.hours, baseSalary, monthlyHours) ?? 0)
+              : item.amount;
             return (
               <li key={item.id} className="rounded-lg border border-border p-3">
                 <ItemHeader
                   title={item.description || "Rubrica personalizada"}
                   subtitle={`Incidências: ${incidenceLabels(item).join(" · ") || "nenhuma"}`}
-                  amountLabel={formatCurrency(item.amount)}
+                  amountLabel={formatCurrency(hourlyAmount)}
                   expanded={isOpen}
                   onToggle={() => toggle(item.id)}
                   onRemove={() => onRemove(item.id)}
@@ -195,16 +206,38 @@ export function EarningsSection({
                       />
                     )}
                     <div className="grid gap-3 sm:grid-cols-[9rem_1fr]">
-                      <MoneyInput
-                        id={`provento-${item.id}`}
-                        label=""
-                        value={item.amount}
-                        onChange={(value) => onUpdate(item.id, { amount: value })}
-                      />
+                      {hourly ? (
+                        <Input
+                          id={`provento-${item.id}`}
+                          aria-label="Quantidade de horas (HH:MM)"
+                          placeholder="HH:MM"
+                          inputMode="numeric"
+                          className="text-numeric text-right"
+                          value={item.hours ?? ""}
+                          onChange={(event) =>
+                            onUpdate(item.id, { hours: event.target.value.replace(/[^\d:]/g, "") })
+                          }
+                        />
+                      ) : (
+                        <MoneyInput
+                          id={`provento-${item.id}`}
+                          label=""
+                          value={item.amount}
+                          onChange={(value) => onUpdate(item.id, { amount: value })}
+                        />
+                      )}
                       <div className="self-center">
                         <IncidenceInfo rubric={rubric} />
                       </div>
                     </div>
+                    {hourly ? (
+                      <p className="text-numeric text-xs text-muted-foreground">
+                        Valor da hora: {formatCurrency(monthlyHours > 0 ? baseSalary / monthlyHours : 0)}{" "}
+                        ({formatCurrency(baseSalary)} ÷ {monthlyHours} h) · Regra:{" "}
+                        {HOURLY_RUBRIC_FACTORS[item.rubricId!]!.rule} · {item.hours || "00:00"} h ={" "}
+                        <span className="font-semibold text-foreground">{formatCurrency(hourlyAmount)}</span>
+                      </p>
+                    ) : null}
 
                     {advanced ? (
                       <div className="flex flex-wrap gap-4">

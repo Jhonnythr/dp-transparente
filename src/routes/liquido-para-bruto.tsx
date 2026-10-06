@@ -176,6 +176,7 @@ function NetToGrossPage() {
           <EarningsSection
             items={input.earnings}
             referenceDate={referenceDate}
+            monthlyHours={input.monthlyHours ?? DEFAULT_MONTHLY_HOURS}
             advanced={advanced}
             onAdd={(item) =>
               setInput((current) => ({ ...current, earnings: [...current.earnings, item] }))
