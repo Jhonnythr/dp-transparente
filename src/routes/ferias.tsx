@@ -285,11 +285,25 @@ function VacationPage() {
       }
       result={
         result && result.ok ? (
-          <ResultCard
-            title="Resumo das férias"
-            values={result.values}
-            {...(result.warnings?.length ? { footnote: result.warnings.join(" ") } : {})}
-          />
+          <div className="space-y-4">
+            {["mes1", "mes2"].map((prefix) => {
+              const items = result.values.filter((v) => v.key.startsWith(`${prefix}.`));
+              const heading = items.find((v) => v.key === `${prefix}.titulo`);
+              if (!heading) return null;
+              return (
+                <ResultCard
+                  key={prefix}
+                  title={`${heading.label} — ${heading.value} dia(s)`}
+                  values={items.filter((v) => v.key !== `${prefix}.titulo`)}
+                />
+              );
+            })}
+            <ResultCard
+              title="Resumo das férias (total)"
+              values={result.values.filter((v) => !/^mes\d\./.test(v.key))}
+              {...(result.warnings?.length ? { footnote: result.warnings.join(" ") } : {})}
+            />
+          </div>
         ) : (
           <PendingCalculation
             {...(result && !result.ok ? { message: result.message } : {})}

@@ -448,10 +448,53 @@ export const vacationCalculator: Calculator<VacationInput> = {
       },
     ];
 
+    // ---------- Divisão por mês (férias que atravessam dois meses) ----------
+    const monthValues: CalculationValue[] = [];
+    const monthSteps: CalculationStep[] = [];
+    if (splitDays && inssParts.length === 2) {
+      const MONTH_NAMES = ["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+      const [sy, sm] = input.startDate!.split("-").map(Number) as [number, number];
+      const feriasFirst = Math.round((feriasCents * splitDays[0]) / vacationDays);
+      const tercoFirst = Math.round((tercoCents * splitDays[0]) / vacationDays);
+      const parts = [
+        { days: splitDays[0], ferias: feriasFirst, terco: tercoFirst, y: sy, m: sm },
+        {
+          days: splitDays[1],
+          ferias: feriasCents - feriasFirst,
+          terco: tercoCents - tercoFirst,
+          y: sm === 12 ? sy + 1 : sy,
+          m: sm === 12 ? 1 : sm + 1,
+        },
+      ];
+      parts.forEach((part, index) => {
+        const name = `${MONTH_NAMES[part.m - 1]}/${part.y}`;
+        const inssPart = inssParts[index]!.computation;
+        const grossPart = part.ferias + part.terco;
+        const prefix = `mes${index + 1}`;
+        monthValues.push(
+          { key: `${prefix}.titulo`, label: name, value: part.days, kind: "number", hint: `${part.days} dia(s) de férias` },
+          { key: `${prefix}.ferias`, label: `Férias (${part.days} dias)`, value: fromCents(part.ferias), sign: "positive" },
+          { key: `${prefix}.terco`, label: "1/3 constitucional", value: fromCents(part.terco), sign: "positive" },
+          { key: `${prefix}.bruto`, label: "Bruto do mês", value: fromCents(grossPart) },
+          { key: `${prefix}.inss`, label: "INSS do mês", value: inssPart.total, sign: "negative" },
+          { key: `${prefix}.fgts`, label: "FGTS do mês (empresa)", value: fromCents(multiplyCents(grossPart, fgts.rate)) },
+        );
+        monthSteps.push({
+          label: `${name} — ${part.days} dia(s)`,
+          value: fromCents(grossPart),
+          children: [
+            { label: "Férias", expression: `${formatCurrency(fromCents(vacationBaseCents))} × ${part.days} ÷ 30`, value: fromCents(part.ferias) },
+            { label: "1/3 constitucional", value: fromCents(part.terco) },
+            { label: "INSS do mês", value: inssPart.total },
+          ],
+        });
+      });
+    }
+
     return {
       ok: true,
-      values,
-      steps,
+      values: [...values, ...monthValues],
+      steps: [...steps, ...monthSteps],
       appliedRules: [ruleReference(inss.rule), ruleReference(irrf.rule), ruleReference(fgts.rule)],
       warnings,
     };
