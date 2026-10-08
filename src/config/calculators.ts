@@ -67,10 +67,10 @@ export const calculators: CalculatorMeta[] = [
     id: "rescisao",
     title: "Rescisão",
     shortTitle: "Rescisão",
-    description: "Calculadora de rescisão trabalhista.",
+    description: "Calcule verbas rescisórias por modalidade, aviso prévio, FGTS, multa e o líquido da rescisão.",
     path: "/rescisao",
     category: "Empresa",
-    status: "coming-soon",
+    status: "available",
   },
 ];
 

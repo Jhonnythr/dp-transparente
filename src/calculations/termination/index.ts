@@ -8,7 +8,7 @@
  * - aviso indenizado: só FGTS
  * - férias indenizadas + 1/3 e indenização art. 479: sem INSS/IRRF/FGTS
  */
-import { formatCurrency, formatDate } from "@/lib/money-format";
+import { formatCurrency, formatDate } from "@/lib/format";
 import { fromCents, multiplyCents, sumCents, toCents } from "@/lib/money";
 
 import { computeFgts } from "../fgts";
