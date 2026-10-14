@@ -75,7 +75,7 @@ describe("rescisão", () => {
     expect(proportionalNoticeDays(20)).toBe(90);
   });
   it("10. aviso indenizado = remuneração ÷ 30 × dias", () => {
-    expect(v(run(), "verbas.aviso")).toBe(3300); // 3 anos → 39 dias
+    expect(v(run(), "verbas.aviso")).toBe(3900); // 3 anos → 39 dias × 100
   });
   it("11. FGTS e multa ficam fora do líquido", () => {
     const r = run();
