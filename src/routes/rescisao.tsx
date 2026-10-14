@@ -226,7 +226,7 @@ function TerminationPage() {
                   {info.noticeDays ? <li>Aviso: {info.noticeDays} dias · data projetada {formatDate(info.projectedDate)}</li> : null}
                   <li>Prazo de pagamento: até {formatDate(info.deadline)} (art. 477, §6º)</li>
                   <li>Saque do FGTS: {info.withdrawal}</li>
-                  <li>Seguro-desemprego: {info.unemployment === "potencial" ? "potencialmente sim" : info.unemployment === "nao" ? "não" : "depende de análise"}</li>
+                  <li>Seguro-desemprego: {info.unemployment}</li>
                 </ul>
               ) : null}
             </div>

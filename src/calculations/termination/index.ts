@@ -403,7 +403,7 @@ export const terminationCalculator: Calculator<TerminationInput> = {
       c("descontos.total", "Total de descontos", discountsCents, { sign: "negative", emphasis: true }),
       c("fgts.rescisorio", "FGTS rescisório estimado", fgtsRescCents, { hint: "8% sobre saldo, 13º e aviso indenizado" + (fgtsPrevCents ? " + mês anterior" : "") }),
       c("fgts.base", "Base/saldo do FGTS informado", balanceCents),
-      c("fgts.percentual", "Percentual da multa", rules.fineRate, { kind: "percent" }),
+      { key: "fgts.percentual", label: "Percentual da multa", value: rules.fineRate, kind: "percent" },
       c("fgts.multa", "Multa rescisória do FGTS", fineCents),
     ];
 
